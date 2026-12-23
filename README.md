@@ -2,6 +2,8 @@
   <img src="docs/images/logo.png" alt="Gladstone Gander" width="520">
 </p>
 
+Site: <https://richizo.github.io/gladstone-gander/>
+
 App Android que lê os avisos de compra dos apps que você escolher e, no fim do projeto,
 os grava em uma planilha. Uso pessoal, instalado por APK.
 

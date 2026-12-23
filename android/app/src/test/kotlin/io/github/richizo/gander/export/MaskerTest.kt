@@ -27,7 +27,7 @@ class MaskerTest {
 
     @Test
     fun replacesEmailAndRandomPixKey() {
-        assertEquals("para pessoa@exemplo.com", mask("para joao.silva@gmail.com"))
+        assertEquals("para pessoa@exemplo.com", mask("para fulano@example.com"))
         assertEquals(
             "chave 00000000-0000-0000-0000-000000000000",
             mask("chave 3f2a9c1e-7b4d-4e8a-9f10-ab12cd34ef56"),
