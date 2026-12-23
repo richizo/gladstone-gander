@@ -6,6 +6,7 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/richizo/gladstone-gander"><img src="https://api.scorecard.dev/projects/github.com/richizo/gladstone-gander/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://www.bestpractices.dev/projects/18633"><img src="https://www.bestpractices.dev/projects/18633/badge" alt="OpenSSF Best Practices"></a>
   <a href="https://github.com/richizo/gladstone-gander/actions/workflows/ci.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://app.bitrise.io/app/011c1d27-25a5-40c3-892a-9a9a83837333"><img src="https://app.bitrise.io/app/011c1d27-25a5-40c3-892a-9a9a83837333/status.svg?token=bpFAYhJDL0HMbs2uvWYx2w&amp;branch=main" alt="Bitrise"></a>
   <a href="https://github.com/richizo/gladstone-gander/actions/workflows/codeql.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/codeql.yml/badge.svg?event=push" alt="CodeQL"></a>
   <a href="https://github.com/richizo/gladstone-gander/actions/workflows/osv-scanner.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/osv-scanner.yml/badge.svg?branch=main" alt="OSV-Scanner"></a>
   <a href="https://github.com/richizo/gladstone-gander/actions/workflows/zizmor.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/zizmor.yml/badge.svg?branch=main" alt="zizmor"></a>

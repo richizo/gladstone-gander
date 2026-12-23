@@ -1,0 +1,49 @@
+format_version: "26"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: android
+meta:
+  bitrise.io:
+    stack: ubuntu-noble-24.04-bitrise-2025-android
+
+# segunda compilação, independente do GitHub: nunca receber chave de assinatura nem token aqui
+workflows:
+  verify:
+    description: Testa, roda o lint, compila sem a chave do projeto e confere as permissões.
+    steps:
+      - git-clone@8.5.4: {}
+      - set-java-version@1.3.0:
+          inputs:
+            - set_java_version: "21"
+      - script@1.2.1:
+          title: Validate Gradle Wrapper
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                # atualizar junto com o wrapper; o hash é o do gradle-wrapper.jar oficial
+                echo "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  android/gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+      - script@1.2.1:
+          title: Test release scripts
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                python3 -B -m unittest discover -s scripts -p 'test_*.py'
+      - script@1.2.1:
+          title: Test, lint and build
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                cd android
+                ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --no-daemon
+      - script@1.2.1:
+          title: Check APK permissions
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                python3 -B scripts/check_permissions.py android/app/build/outputs/apk/release/app-release.apk
+    triggers:
+      push:
+        - branch: main
