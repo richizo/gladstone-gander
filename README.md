@@ -50,6 +50,17 @@ O filtro é por palavras e pode errar. Confira os descartados de tempos em tempo
 
 ## Instalação
 
+**[Baixar o APK mais recente](https://github.com/richizo/gladstone-gander/releases/latest/download/app-release.apk)** e abrir no celular (Android 11 ou mais novo).
+[Notas da versão](https://github.com/richizo/gladstone-gander/releases/latest).
+
+Para conferir que o arquivo saiu deste repositório:
+
+```bash
+gh attestation verify app-release.apk -R richizo/gladstone-gander
+```
+
+### Compilar você mesmo
+
 Precisa de JDK 17 ou mais novo, Android SDK (plataforma 37) e `adb`.
 O aparelho precisa ter Android 11 ou mais novo, com **Depuração USB** ligada.
 
@@ -61,8 +72,8 @@ echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-O release é assinado com a chave de debug da sua máquina. Ao trocar de chave ou de máquina,
-é preciso desinstalar, e o histórico do app se perde.
+Compilado assim, o APK é assinado com a chave de debug da sua máquina. Para trocar entre ele
+e o APK publicado é preciso desinstalar, e o histórico do app se perde.
 
 ## Primeiro uso
 
@@ -116,6 +127,16 @@ android/app/src/main/kotlin/io/github/richizo/gander/
 ```
 
 O build debug permite capturas de tela. Use-o só com dados fictícios.
+
+## Publicar uma versão
+
+1. Em `android/app/build.gradle.kts`, aumente `versionName` (major.minor.patch) e `versionCode`.
+2. Leve a mudança para a `main`.
+3. Em **Actions → Release → Run workflow**, marque **publish** para publicar na hora. Sem
+   marcar, fica um rascunho para revisar.
+
+O workflow só roda na `main` protegida, confere o certificado e o `versionCode`, e anexa o
+atestado de origem. A chave de assinatura fica nos secrets do environment `android-release`.
 
 ## Próximas fases
 

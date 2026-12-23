@@ -27,6 +27,9 @@
   .privacy ul, .road { padding-left: 1.25rem; }
   .road .done { font-weight: 700; }
   a { color: var(--green); }
+  .button { display: inline-block; margin-top: 1.5rem; padding: .8rem 2rem; border-radius: 2rem; background: var(--green); color: var(--cream); font-weight: 700; text-decoration: none; }
+  .button:hover, .button:focus-visible { outline: 3px solid var(--gold); }
+  .note { margin-top: .5rem; font-size: .9rem; }
   footer { margin-top: 3.5rem; padding-bottom: 2.5rem; font-size: .9rem; text-align: center; }
 </style>
 </head>
@@ -35,6 +38,8 @@
   <img src="logo.png" width="1152" height="390" alt="Gladstone Gander: um ganso de colete verde e gravata-borboleta">
   <h1>Seus avisos de compra, sem digitar de novo</h1>
   <p>App Android que lê as notificações dos bancos e carteiras que você escolher. No fim do projeto, cada compra vira uma linha na sua planilha.</p>
+  <p><a class="button" href="https://github.com/richizo/gladstone-gander/releases/latest/download/app-release.apk">Baixar APK</a></p>
+  <p class="note">Android 11 ou mais novo · <a href="https://github.com/richizo/gladstone-gander/releases/latest">Notas da versão</a></p>
   <p class="status">Em desenvolvimento: fase 1, ainda não testada em aparelho.</p>
 </header>
 <main>

@@ -21,10 +21,26 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = providers.gradleProperty("ganderStoreFile").orNull?.let { file(it) }
+            storePassword = providers.gradleProperty("ganderStorePassword").orNull
+            keyAlias = providers.gradleProperty("ganderKeyAlias").orNull
+            keyPassword = providers.gradleProperty("ganderKeyPassword").orNull
+        }
+    }
+
+    // bloco cifrado que só a Play lê e que muda a cada build
+    dependenciesInfo {
+        includeInApk = false
+    }
+
     buildTypes {
         // release não é depurável, então o banco não sai por `adb run-as`
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            // sem a chave oficial (build local) assina com a de debug para poder instalar
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
+                ?: signingConfigs.getByName("debug")
         }
     }
 

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are applied to `main`. There are no published releases yet.
+Security fixes are applied to `main` and to the latest published release.
 
 ## Reporting a vulnerability
 

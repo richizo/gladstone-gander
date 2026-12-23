@@ -1,0 +1,133 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish immediately after building and attesting the APK
+        type: boolean
+        default: false
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and release Android APK
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.repository.default_branch == 'main' && github.ref_protected }}
+    environment: android-release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare release from protected main
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/android_release.py prepare
+
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Setup Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Restore Gradle dependencies
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # o job que assina não reaproveita nada gravado por outros workflows
+          cache-disabled: true
+
+      - name: Build signed APK
+        if: ${{ steps.prepare.outputs.has_apk != 'true' }}
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.RELEASE_ANDROID_KEYSTORE_BASE64 }}
+          ORG_GRADLE_PROJECT_ganderStoreFile: ${{ runner.temp }}/gander-release.jks
+          ORG_GRADLE_PROJECT_ganderStorePassword: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_ganderKeyAlias: ${{ secrets.RELEASE_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_ganderKeyPassword: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          : "${ANDROID_KEYSTORE_BASE64:?Missing Android keystore}"
+          : "${ORG_GRADLE_PROJECT_ganderStorePassword:?Missing keystore password}"
+          : "${ORG_GRADLE_PROJECT_ganderKeyAlias:?Missing key alias}"
+          : "${ORG_GRADLE_PROJECT_ganderKeyPassword:?Missing key password}"
+          umask 077
+          trap 'rm -- "$ORG_GRADLE_PROJECT_ganderStoreFile"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ORG_GRADLE_PROJECT_ganderStoreFile"
+          cd android && ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Verify Android signature, certificate and versionCode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/android_release.py verify
+
+      - name: Attest APK provenance
+        id: attest
+        if: ${{ steps.prepare.outputs.has_bundle != 'true' }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Prepare attestation asset
+        if: ${{ steps.prepare.outputs.has_bundle != 'true' }}
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE_PATH" android/app/build/outputs/apk/release/app-release.apk.intoto.jsonl
+
+      - name: Build signed app bundle for Google Play
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.RELEASE_ANDROID_KEYSTORE_BASE64 }}
+          ORG_GRADLE_PROJECT_ganderStoreFile: ${{ runner.temp }}/gander-release.jks
+          ORG_GRADLE_PROJECT_ganderStorePassword: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_ganderKeyAlias: ${{ secrets.RELEASE_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_ganderKeyPassword: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          : "${ANDROID_KEYSTORE_BASE64:?Missing Android keystore}"
+          : "${ORG_GRADLE_PROJECT_ganderStorePassword:?Missing keystore password}"
+          : "${ORG_GRADLE_PROJECT_ganderKeyAlias:?Missing key alias}"
+          : "${ORG_GRADLE_PROJECT_ganderKeyPassword:?Missing key password}"
+          umask 077
+          trap 'rm -- "$ORG_GRADLE_PROJECT_ganderStoreFile"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ORG_GRADLE_PROJECT_ganderStoreFile"
+          cd android && ./gradlew :app:bundleRelease --no-daemon
+
+      - name: Verify app bundle certificate
+        run: python3 scripts/android_release.py verify-bundle
+
+      - name: Keep app bundle for the Play Console upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+      - name: Attest app bundle provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: android/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Stage and verify release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_RELEASE: ${{ inputs.publish }}
+        run: python3 scripts/android_release.py stage
