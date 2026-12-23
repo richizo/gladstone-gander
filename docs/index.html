@@ -30,6 +30,8 @@
   .button { display: inline-block; margin-top: 1.5rem; padding: .8rem 2rem; border-radius: 2rem; background: var(--green); color: var(--cream); font-weight: 700; text-decoration: none; }
   .button:hover, .button:focus-visible { outline: 3px solid var(--gold); }
   .note { margin-top: .5rem; font-size: .9rem; }
+  h3 { font-size: 1.05rem; margin: 1.5rem 0 .25rem; }
+  pre { overflow-x: auto; background: #fff; border-radius: .5rem; padding: .75rem 1rem; margin: .5rem 0; font-size: .9rem; }
   footer { margin-top: 3.5rem; padding-bottom: 2.5rem; font-size: .9rem; text-align: center; }
 </style>
 </head>
@@ -60,6 +62,23 @@
       <li>A exportação não mascara nomes e endereços: você apaga na prévia antes de salvar.</li>
       <li>O filtro de códigos e senhas é por palavras e pode errar.</li>
     </ul>
+  </section>
+  <section>
+    <h2>Como verificar</h2>
+    <p>Não precisa confiar na descrição: confira o APK que você baixou.</p>
+    <h3>1. Ele não pede acesso à internet</h3>
+    <p>Com o Android SDK instalado; <code>aapt2</code> e <code>apksigner</code> ficam em <code>build-tools/&lt;versão&gt;/</code>. A lista não pode conter <code>android.permission.INTERNET</code>.</p>
+    <pre><code>aapt2 dump permissions app-release.apk</code></pre>
+    <h3>2. Ele foi gerado por este repositório</h3>
+    <p>Com o <a href="https://cli.github.com">GitHub CLI</a> 2.67 ou mais novo, depois de <code>gh auth login</code>.</p>
+    <pre><code>gh attestation verify app-release.apk -R richizo/gladstone-gander \
+  --signer-workflow richizo/gladstone-gander/.github/workflows/release.yml \
+  --source-ref refs/heads/main</code></pre>
+    <h3>3. Ele foi assinado com a chave do projeto</h3>
+    <pre><code>apksigner verify --print-certs app-release.apk</code></pre>
+    <p>O SHA-256 do certificado deve ser:</p>
+    <pre><code>71bee71ccd2c6888c4207ec5f72fadc2de15b2fff1d1bcf2e8f493ee0a398a9b</code></pre>
+    <p>Essas verificações mostram de onde o arquivo veio e quais permissões ele pede. O acesso às notificações não aparece nessa lista, porque você o concede nas configurações. Sem internet o app não envia nada sozinho, mas o que você exportar segue o caminho que der ao arquivo. Nada disso substitui uma auditoria do código, que este projeto ainda não teve.</p>
   </section>
   <section>
     <h2>Próximas fases</h2>

@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import check_permissions
+
 APK = "app-release.apk"
 BUNDLE = f"{APK}.intoto.jsonl"
 APPLICATION_ID = "io.github.richizo.gander"
@@ -348,6 +350,10 @@ def prepare(tag, sha, work_dir):
 def verify_candidate(state, work_dir, releases):
     apk = OUTPUT / APK
     verify_signature(apk)
+    try:
+        check_permissions.check(apk)
+    except ValueError as error:
+        raise ReleaseError(str(error)) from error
     code, version = manifest(apk)
     if f"v{version}" != state["tag"]:
         raise ReleaseError(f"APK versionName {version} does not match {state['tag']}.")

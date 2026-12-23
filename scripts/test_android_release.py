@@ -280,6 +280,14 @@ class ReleaseTests(unittest.TestCase):
         )
 
 
+class PermissionGateTest(unittest.TestCase):
+    @patch.object(release, "verify_signature")
+    @patch.object(release.check_permissions, "check", side_effect=ValueError("INTERNET"))
+    def test_release_stops_on_unexpected_permission(self, check, verify_signature):
+        with self.assertRaisesRegex(release.ReleaseError, "INTERNET"):
+            release.verify_candidate({}, Path("."), [])
+
+
 class TagNameTest(unittest.TestCase):
     def tag_for(self, gradle):
         with patch.object(Path, "read_text", return_value=gradle):

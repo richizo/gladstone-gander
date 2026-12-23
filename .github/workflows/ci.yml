@@ -39,3 +39,6 @@ jobs:
       - name: Test, lint and build
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --no-daemon
+
+      - name: Check APK permissions
+        run: python3 -B scripts/check_permissions.py android/app/build/outputs/apk/release/app-release.apk

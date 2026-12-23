@@ -53,10 +53,13 @@ O filtro é por palavras e pode errar. Confira os descartados de tempos em tempo
 **[Baixar o APK mais recente](https://github.com/richizo/gladstone-gander/releases/latest/download/app-release.apk)** e abrir no celular (Android 11 ou mais novo).
 [Notas da versão](https://github.com/richizo/gladstone-gander/releases/latest).
 
-Para conferir que o arquivo saiu deste repositório:
+Para conferir que o arquivo saiu deste repositório (`gh` 2.67 ou mais novo, com login; veja também
+[como verificar](https://richizo.github.io/gladstone-gander/)):
 
 ```bash
-gh attestation verify app-release.apk -R richizo/gladstone-gander
+gh attestation verify app-release.apk -R richizo/gladstone-gander \
+  --signer-workflow richizo/gladstone-gander/.github/workflows/release.yml \
+  --source-ref refs/heads/main
 ```
 
 ### Compilar você mesmo
