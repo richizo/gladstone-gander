@@ -1,5 +1,6 @@
 # Texto bruto de avisos nunca entra no git
 amostras-brutas/
+amostras*.json
 
 *.db
 *.db-wal
