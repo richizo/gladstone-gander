@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://scorecard.dev/viewer/?uri=github.com/richizo/gladstone-gander"><img src="https://api.scorecard.dev/projects/github.com/richizo/gladstone-gander/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/18633"><img src="https://www.bestpractices.dev/projects/18633/badge" alt="OpenSSF Best Practices"></a>
   <a href="https://github.com/richizo/gladstone-gander/actions/workflows/ci.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://github.com/richizo/gladstone-gander/actions/workflows/codeql.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/codeql.yml/badge.svg?event=push" alt="CodeQL"></a>
   <a href="https://github.com/richizo/gladstone-gander/actions/workflows/osv-scanner.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/osv-scanner.yml/badge.svg?branch=main" alt="OSV-Scanner"></a>
@@ -79,6 +80,25 @@ passa a aparecer nos descartados e na escolha de apps.
 
 **Exportar amostras** → revise o texto → **Salvar arquivo**. O `.gitignore` ignora
 `amostras*.json`; só amostras revisadas e com dados fictícios devem ir para o repositório.
+
+O arquivo é um JSON com uma lista de avisos:
+
+```json
+[
+  {
+    "app": "com.exemplo.banco",
+    "titulo": "Compra aprovada",
+    "texto": "Compra de R$ 59,90 em PADARIA EXEMPLO",
+    "textoLongo": "",
+    "linhas": []
+  }
+]
+```
+
+## Dúvidas, erros e sugestões
+
+Abra uma [issue](https://github.com/richizo/gladstone-gander/issues). Para mudar o código,
+veja [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Desenvolvimento
 
