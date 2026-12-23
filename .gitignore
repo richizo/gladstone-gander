@@ -1,0 +1,43 @@
+# Texto bruto de avisos nunca entra no git
+amostras-brutas/
+
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+
+# Segredos
+secrets/
+# nome padrão da chave de conta de serviço: <projeto>-<12 hex>.json
+*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
+*.key
+*.pfx
+.claude/settings.local.json
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*service-account*.json
+*credentials*.json
+*.pem
+*.p12
+*.jks
+*.keystore
+keystore.properties
+
+# Android
+local.properties
+.gradle/
+build/
+.kotlin/
+.idea/
+*.iml
+*.apk
+*.aab
+
+# Worker
+node_modules/
+.wrangler/
+dist/
