@@ -6,9 +6,23 @@ updates:
       interval: "monthly"
     cooldown:
       default-days: 7
+    # ignore também silencia atualizações de segurança: rever quando o motivo acabar
+    ignore:
+      # o CodeQL só analisa Kotlin abaixo de 2.4.30
+      - dependency-name: "org.jetbrains.kotlin:kotlin-gradle-plugin"
+        versions: [">= 2.4.30"]
+      - dependency-name: "org.jetbrains.kotlin.plugin.compose"
+        versions: [">= 2.4.30"]
+      # exige compileSdk 37.1
+      - dependency-name: "androidx.compose:compose-bom"
+        versions: [">= 2026.12.00"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "monthly"
     cooldown:
       default-days: 7
+    groups:
+      # init e analyze precisam estar sempre na mesma versão
+      codeql:
+        patterns: ["github/codeql-action/*"]
