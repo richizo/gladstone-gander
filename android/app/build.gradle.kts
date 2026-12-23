@@ -4,6 +4,11 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// trava só o que vai no APK; é esse arquivo que o OSV-Scanner lê
+configurations.matching { it.name == "releaseRuntimeClasspath" }.configureEach {
+    resolutionStrategy.activateDependencyLocking()
+}
+
 android {
     namespace = "io.github.richizo.gander"
     compileSdk = 37

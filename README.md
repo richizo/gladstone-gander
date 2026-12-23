@@ -2,6 +2,14 @@
   <img src="docs/images/logo.png" alt="Gladstone Gander" width="520">
 </p>
 
+<p align="center">
+  <a href="https://scorecard.dev/viewer/?uri=github.com/richizo/gladstone-gander"><img src="https://api.scorecard.dev/projects/github.com/richizo/gladstone-gander/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://github.com/richizo/gladstone-gander/actions/workflows/ci.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/richizo/gladstone-gander/actions/workflows/codeql.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/codeql.yml/badge.svg?event=push" alt="CodeQL"></a>
+  <a href="https://github.com/richizo/gladstone-gander/actions/workflows/osv-scanner.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/osv-scanner.yml/badge.svg?branch=main" alt="OSV-Scanner"></a>
+  <a href="https://github.com/richizo/gladstone-gander/actions/workflows/zizmor.yml"><img src="https://github.com/richizo/gladstone-gander/actions/workflows/zizmor.yml/badge.svg?branch=main" alt="zizmor"></a>
+</p>
+
 Site: <https://richizo.github.io/gladstone-gander/>
 
 App Android que lê os avisos de compra dos apps que você escolher e, no fim do projeto,
@@ -103,3 +111,7 @@ O build debug permite capturas de tela. Use-o só com dados fictícios.
   intervalo, para apps que reaproveitam o mesmo aviso e o mesmo horário.
 - A tela mostra a última conexão do serviço, não se ele está conectado agora.
 - Ainda não há testes automáticos do banco local nem do serviço.
+
+## Licença
+
+[MIT](LICENSE). Falhas de segurança: veja [SECURITY.md](SECURITY.md).
