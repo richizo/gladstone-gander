@@ -3,7 +3,7 @@
 Guia passo a passo. Também disponível no [site](https://richizo.github.io/gladstone-gander/instalar.html).
 
 Você precisa de um celular com Android 11 ou mais novo. Os nomes dos menus mudam um pouco
-de um fabricante para outro; os daqui são os mais comuns, com destaque para Xiaomi.
+de um fabricante para outro; os daqui são os mais comuns.
 
 ## 1. Baixar e instalar
 
@@ -46,7 +46,8 @@ essa permissão em apps instalados por fora da loja; aí a ordem importa.
 
 1. No Gander, toque no cartão **Acesso a notificações** e tente ligar o Gander. O botão vai estar
    desativado ou aparecer um aviso de **configuração restrita**. Volte.
-2. Abra **Configurações** → **Apps** → **Gerenciar apps** → **Gander**.
+2. Abra **Configurações** → **Apps** → **Gander**. Em alguns celulares, o app está dentro de
+   **Gerenciar apps**.
 3. Toque em **⋮**, no canto superior, e em **Permitir configurações restritas**. Essa opção
    costuma aparecer só depois do passo 1.
 4. Confirme com PIN ou digital.
@@ -56,14 +57,16 @@ O cartão deve passar a mostrar **✓ Acesso a notificações**.
 
 ## 5. Impedir que o celular feche o app
 
-No Gander, toque no cartão **Bateria e inicialização**. Na tela que abrir:
+No Gander, toque no cartão **Bateria e início automático**. Na tela que abrir:
 
 1. **Economia de bateria** (ou **Bateria**): escolha **Sem restrições**.
-2. Em Xiaomi, ligue também a **Inicialização automática**.
+2. Se o seu celular tiver a opção **Início automático em segundo plano** (o nome pode variar),
+   ligue para o Gander. Ela costuma ficar em **Configurações** → **Apps**.
 3. Abra os apps recentes, segure o cartão do Gander e toque no **cadeado**.
 
-Depois volte ao Gander. O Android não informa ao app se a inicialização automática do Xiaomi
-está ligada: se fez os passos, toque em **Já configurei bateria e inicialização**.
+Depois volte ao Gander. O app não consegue saber se o início automático está ligado: se o
+cartão continuar com ✗ e você já fez os passos, toque em **Já configurei bateria e
+início automático**.
 
 ## 6. Testar
 

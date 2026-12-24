@@ -55,7 +55,7 @@ class SetupStatusTest {
     @Test
     fun hiddenAutostartIsMentionedWhileBatteryIsRestricted() {
         val detail = status(batteryUnrestricted = false, hasHiddenAutostart = true).backgroundDetail
-        assertTrue(detail.contains("inicialização automática"))
+        assertTrue(detail.contains("início automático em segundo plano"))
     }
 
     @Test

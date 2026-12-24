@@ -110,7 +110,7 @@ fun HomeScreen(modifier: Modifier, onNavigate: (Screen) -> Unit) {
                 ) { context.startActivity(Intent(ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
                 SetupCard(
                     done = status.backgroundDone,
-                    title = "Bateria e inicialização",
+                    title = "Bateria e início automático",
                     detail = status.backgroundDetail,
                     action = "Abrir configuração",
                 ) { openAppDetails(context) }
@@ -118,7 +118,7 @@ fun HomeScreen(modifier: Modifier, onNavigate: (Screen) -> Unit) {
                     TextButton(onClick = {
                         backgroundConfirmed = !backgroundConfirmed
                         Settings(context).backgroundConfirmed = backgroundConfirmed
-                    }) { Text(if (status.confirmedByUser) "Desfazer minha confirmação" else "Já configurei bateria e inicialização") }
+                    }) { Text(if (status.confirmedByUser) "Desfazer minha confirmação" else "Já configurei bateria e início automático") }
                 }
                 Text(
                     "Última conexão: ${if (lastConnected == 0L) "nunca" else formatTime(lastConnected)}",
