@@ -28,9 +28,12 @@ Só faça esta parte se a instalação for bloqueada. Primeiro veja se o aviso t
 4. Instale o APK.
 5. **Volte ao mesmo lugar e ligue o Play Protect.**
 
+A tela inicial mostra o andamento (**Configuração: 1 de 3**) e marca com ✓ o que já está
+pronto. Quando tudo estiver certo, aparece **✓ Tudo pronto**.
+
 ## 3. Escolher os apps
 
-1. Abra o **Gander** e toque em **Escolher apps**.
+1. Abra o **Gander** e toque no cartão **Apps escolhidos**.
 2. Marque só os bancos e carteiras que avisam suas compras.
 
 ## 4. Liberar o acesso às notificações
@@ -41,23 +44,26 @@ dos apps que você marcou e não tem acesso à internet.
 No Android 11 ou 12, basta ligar (passo 1 abaixo). No Android 13 ou mais novo, o sistema bloqueia
 essa permissão em apps instalados por fora da loja; aí a ordem importa.
 
-1. No Gander, toque em **Acesso a notificações** e tente ligar o Gander. O botão vai estar
+1. No Gander, toque no cartão **Acesso a notificações** e tente ligar o Gander. O botão vai estar
    desativado ou aparecer um aviso de **configuração restrita**. Volte.
 2. Abra **Configurações** → **Apps** → **Gerenciar apps** → **Gander**.
 3. Toque em **⋮**, no canto superior, e em **Permitir configurações restritas**. Essa opção
    costuma aparecer só depois do passo 1.
 4. Confirme com PIN ou digital.
-5. Volte ao Gander, toque em **Acesso a notificações** e ligue.
+5. Volte ao Gander, toque no cartão **Acesso a notificações** e ligue.
 
-A tela inicial deve mostrar **✓ Acesso a notificações liberado**.
+O cartão deve passar a mostrar **✓ Acesso a notificações**.
 
 ## 5. Impedir que o celular feche o app
 
-No Gander, toque em **Bateria e inicialização automática**. Na tela que abrir:
+No Gander, toque no cartão **Bateria e inicialização**. Na tela que abrir:
 
 1. **Economia de bateria** (ou **Bateria**): escolha **Sem restrições**.
 2. Em Xiaomi, ligue também a **Inicialização automática**.
 3. Abra os apps recentes, segure o cartão do Gander e toque no **cadeado**.
+
+Depois volte ao Gander. O Android não informa ao app se a inicialização automática do Xiaomi
+está ligada: se fez os passos, toque em **Já configurei bateria e inicialização**.
 
 ## 6. Testar
 
