@@ -76,7 +76,7 @@ Faça uma compra e abra o Gander. Ela deve aparecer em **Capturados**.
 
 | O que acontece | O que fazer |
 |---|---|
-| A compra não aparece | Confira o passo 4 e se o app do banco está marcado. |
+| A compra não aparece | Confira se os três cartões da tela inicial estão com ✓ e se o app do banco está marcado. Se estiver tudo certo, reinicie o celular, abra o Gander, confira os cartões de novo e teste com um novo aviso. |
 | O banco não está na lista de apps | Faça uma compra: quem avisa um valor em R$ passa a aparecer. |
 | Parou de capturar depois de um tempo | Refaça o passo 5 e abra o Gander uma vez. |
 | Não atualiza por cima | Se você compilou o app, desinstale antes. O histórico se perde. |
