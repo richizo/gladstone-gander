@@ -41,6 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.richizo.gander.R
+import io.github.richizo.gander.bank.hasReader
+import io.github.richizo.gander.bank.read
+import io.github.richizo.gander.bank.summary
 import io.github.richizo.gander.capture.PurchaseListenerService
 import io.github.richizo.gander.capture.Reason
 import io.github.richizo.gander.data.AppDatabase
@@ -147,6 +150,14 @@ fun HomeScreen(modifier: Modifier, onNavigate: (Screen) -> Unit) {
                     Text(capture.title)
                     Text(capture.bigText.ifEmpty { capture.text })
                     if (capture.lines.isNotEmpty()) Text(capture.lines)
+                    if (hasReader(capture.packageName)) {
+                        val event = remember(capture) { read(capture.toNotice()) }
+                        Text(
+                            event?.summary() ?: "Formato não reconhecido",
+                            color = with(MaterialTheme.colorScheme) { if (event == null) onSurfaceVariant else primary },
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
             }
         }
