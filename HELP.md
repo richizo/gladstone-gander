@@ -1,0 +1,76 @@
+# Como instalar o Gander no Android
+
+Guia passo a passo. Também disponível no [site](https://richizo.github.io/gladstone-gander/instalar.html).
+
+Você precisa de um celular com Android 11 ou mais novo. Os nomes dos menus mudam um pouco
+de um fabricante para outro; os daqui são os mais comuns, com destaque para Xiaomi.
+
+## 1. Baixar e instalar
+
+1. No celular, baixe o [APK mais recente](https://github.com/richizo/gladstone-gander/releases/latest/download/app-release.apk).
+   Baixe só por este link.
+2. Toque no arquivo baixado.
+3. Se o Android pedir, permita que o navegador **instale apps desconhecidos**, volte e toque
+   em **Instalar**.
+4. Depois de instalar, desligue essa permissão do navegador.
+
+## 2. Se o Play Protect bloquear
+
+Só faça esta parte se a instalação for bloqueada. Primeiro veja se o aviso tem **Mais detalhes** →
+**Instalar mesmo assim**: nesse caso não precisa desligar nada.
+
+> **Atenção:** o Play Protect protege o celular contra apps maliciosos. Desligue apenas para
+> instalar este APK, baixado pelo link acima, e **ligue de novo logo em seguida**.
+
+1. Abra a **Play Store** e toque na sua foto, no canto superior.
+2. Toque em **Play Protect** e depois na **engrenagem**.
+3. Desligue **Verificar apps com o Play Protect**.
+4. Instale o APK.
+5. **Volte ao mesmo lugar e ligue o Play Protect.**
+
+## 3. Escolher os apps
+
+1. Abra o **Gander** e toque em **Escolher apps**.
+2. Marque só os bancos e carteiras que avisam suas compras.
+
+## 4. Liberar o acesso às notificações
+
+Essa permissão deixa o app ver **todas** as notificações do celular. O Gander só guarda o texto
+dos apps que você marcou e não tem acesso à internet.
+
+No Android 11 ou 12, basta ligar (passo 1 abaixo). No Android 13 ou mais novo, o sistema bloqueia
+essa permissão em apps instalados por fora da loja; aí a ordem importa.
+
+1. No Gander, toque em **Acesso a notificações** e tente ligar o Gander. O botão vai estar
+   desativado ou aparecer um aviso de **configuração restrita**. Volte.
+2. Abra **Configurações** → **Apps** → **Gerenciar apps** → **Gander**.
+3. Toque em **⋮**, no canto superior, e em **Permitir configurações restritas**. Essa opção
+   costuma aparecer só depois do passo 1.
+4. Confirme com PIN ou digital.
+5. Volte ao Gander, toque em **Acesso a notificações** e ligue.
+
+A tela inicial deve mostrar **✓ Acesso a notificações liberado**.
+
+## 5. Impedir que o celular feche o app
+
+No Gander, toque em **Bateria e inicialização automática**. Na tela que abrir:
+
+1. **Economia de bateria** (ou **Bateria**): escolha **Sem restrições**.
+2. Em Xiaomi, ligue também a **Inicialização automática**.
+3. Abra os apps recentes, segure o cartão do Gander e toque no **cadeado**.
+
+## 6. Testar
+
+Faça uma compra e abra o Gander. Ela deve aparecer em **Capturados**.
+
+## Problemas comuns
+
+| O que acontece | O que fazer |
+|---|---|
+| A compra não aparece | Confira o passo 4 e se o app do banco está marcado. |
+| O banco não está na lista de apps | Faça uma compra: quem avisa um valor em R$ passa a aparecer. |
+| Parou de capturar depois de um tempo | Refaça o passo 5 e abra o Gander uma vez. |
+| Não atualiza por cima | Se você compilou o app, desinstale antes. O histórico se perde. |
+
+Não resolveu? Abra uma [issue](https://github.com/richizo/gladstone-gander/issues) com o modelo
+do celular e a versão do Android. **Não anexe avisos do banco com dados reais.**

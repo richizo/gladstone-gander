@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como instalar o Gander no Android</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<style>
+  :root { --green:#013c23; --gold:#e0a100; --cream:#fbf6ea; --ink:#17251e; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 1.05rem/1.6 system-ui, sans-serif; color: var(--ink); background: var(--cream); }
+  main, header, footer { max-width: 56rem; margin: 0 auto; padding: 0 1.25rem; }
+  header { padding-top: 3rem; text-align: center; }
+  header img { width: min(100%, 36rem); height: auto; }
+  h1 { font-size: clamp(1.6rem, 4.5vw, 2.4rem); line-height: 1.2; color: var(--green); margin: 1.5rem 0 .75rem; text-wrap: balance; }
+  h2 { color: var(--green); font-size: 1.4rem; margin-bottom: 1rem; }
+  section { margin-top: 3.5rem; }
+  .status { display: inline-block; margin-top: 1.5rem; padding: .4rem 1rem; border: 2px solid var(--gold); border-radius: 2rem; font-size: .95rem; }
+  .steps { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+  .steps li { background: #fff; border-radius: .75rem; padding: 1.25rem; border-top: 4px solid var(--gold); }
+  .steps strong { display: block; color: var(--green); }
+  .privacy { background: var(--green); color: var(--cream); border-radius: 1rem; padding: 2rem; }
+  .privacy h2 { color: #ffc526; }
+  .privacy ul, .road { padding-left: 1.25rem; }
+  .road .done { font-weight: 700; }
+  a { color: var(--green); }
+  .button { display: inline-block; margin-top: 1.5rem; padding: .8rem 2rem; border-radius: 2rem; background: var(--green); color: var(--cream); font-weight: 700; text-decoration: none; }
+  .button:hover, .button:focus-visible { outline: 3px solid var(--gold); }
+  .note { margin-top: .5rem; font-size: .9rem; }
+  h3 { font-size: 1.05rem; margin: 1.5rem 0 .25rem; }
+  pre { overflow-x: auto; background: #fff; border-radius: .5rem; padding: .75rem 1rem; margin: .5rem 0; font-size: .9rem; }
+  footer { margin-top: 3.5rem; padding-bottom: 2.5rem; font-size: .9rem; text-align: center; }
+  main ol, main ul { padding-left: 1.4rem; }
+  main li { margin-bottom: .5rem; }
+  .warn { border: 2px solid var(--gold); border-radius: .75rem; padding: 1rem; background: #fff; margin: .75rem 0; }
+  dt { font-weight: 700; margin-top: .75rem; }
+  main p { margin: .5rem 0; }
+</style>
+</head>
+<body>
+<main>
+<p style="padding-top:2rem"><a href="./">← Gladstone Gander</a></p>
+<h1>Como instalar o Gander no Android</h1>
+<p>Guia passo a passo.</p>
+<p>Você precisa de um celular com Android 11 ou mais novo. Os nomes dos menus mudam um pouco de um fabricante para outro; os daqui são os mais comuns, com destaque para Xiaomi.</p>
+<section>
+<h2>1. Baixar e instalar</h2>
+<ol><li>No celular, baixe o <a href="https://github.com/richizo/gladstone-gander/releases/latest/download/app-release.apk">APK mais recente</a>. Baixe só por este link.</li><li>Toque no arquivo baixado.</li><li>Se o Android pedir, permita que o navegador <strong>instale apps desconhecidos</strong>, volte e toque em <strong>Instalar</strong>.</li><li>Depois de instalar, desligue essa permissão do navegador.</li></ol>
+</section>
+<section>
+<h2>2. Se o Play Protect bloquear</h2>
+<p>Só faça esta parte se a instalação for bloqueada. Primeiro veja se o aviso tem <strong>Mais detalhes</strong> → <strong>Instalar mesmo assim</strong>: nesse caso não precisa desligar nada.</p>
+<p class="warn"><strong>Atenção:</strong> o Play Protect protege o celular contra apps maliciosos. Desligue apenas para instalar este APK, baixado pelo link acima, e <strong>ligue de novo logo em seguida</strong>.</p>
+<ol><li>Abra a <strong>Play Store</strong> e toque na sua foto, no canto superior.</li><li>Toque em <strong>Play Protect</strong> e depois na <strong>engrenagem</strong>.</li><li>Desligue <strong>Verificar apps com o Play Protect</strong>.</li><li>Instale o APK.</li><li><strong>Volte ao mesmo lugar e ligue o Play Protect.</strong></li></ol>
+</section>
+<section>
+<h2>3. Escolher os apps</h2>
+<ol><li>Abra o <strong>Gander</strong> e toque em <strong>Escolher apps</strong>.</li><li>Marque só os bancos e carteiras que avisam suas compras.</li></ol>
+</section>
+<section>
+<h2>4. Liberar o acesso às notificações</h2>
+<p>Essa permissão deixa o app ver <strong>todas</strong> as notificações do celular. O Gander só guarda o texto dos apps que você marcou e não tem acesso à internet.</p>
+<p>No Android 11 ou 12, basta ligar (passo 1 abaixo). No Android 13 ou mais novo, o sistema bloqueia essa permissão em apps instalados por fora da loja; aí a ordem importa.</p>
+<ol><li>No Gander, toque em <strong>Acesso a notificações</strong> e tente ligar o Gander. O botão vai estar desativado ou aparecer um aviso de <strong>configuração restrita</strong>. Volte.</li><li>Abra <strong>Configurações</strong> → <strong>Apps</strong> → <strong>Gerenciar apps</strong> → <strong>Gander</strong>.</li><li>Toque em <strong>⋮</strong>, no canto superior, e em <strong>Permitir configurações restritas</strong>. Essa opção costuma aparecer só depois do passo 1.</li><li>Confirme com PIN ou digital.</li><li>Volte ao Gander, toque em <strong>Acesso a notificações</strong> e ligue.</li></ol>
+<p>A tela inicial deve mostrar <strong>✓ Acesso a notificações liberado</strong>.</p>
+</section>
+<section>
+<h2>5. Impedir que o celular feche o app</h2>
+<p>No Gander, toque em <strong>Bateria e inicialização automática</strong>. Na tela que abrir:</p>
+<ol><li><strong>Economia de bateria</strong> (ou <strong>Bateria</strong>): escolha <strong>Sem restrições</strong>.</li><li>Em Xiaomi, ligue também a <strong>Inicialização automática</strong>.</li><li>Abra os apps recentes, segure o cartão do Gander e toque no <strong>cadeado</strong>.</li></ol>
+</section>
+<section>
+<h2>6. Testar</h2>
+<p>Faça uma compra e abra o Gander. Ela deve aparecer em <strong>Capturados</strong>.</p>
+</section>
+<section>
+<h2>Problemas comuns</h2>
+<dl><dt>A compra não aparece</dt><dd>Confira o passo 4 e se o app do banco está marcado.</dd><dt>O banco não está na lista de apps</dt><dd>Faça uma compra: quem avisa um valor em R$ passa a aparecer.</dd><dt>Parou de capturar depois de um tempo</dt><dd>Refaça o passo 5 e abra o Gander uma vez.</dd><dt>Não atualiza por cima</dt><dd>Se você compilou o app, desinstale antes. O histórico se perde.</dd></dl>
+<p>Não resolveu? Abra uma <a href="https://github.com/richizo/gladstone-gander/issues">issue</a> com o modelo do celular e a versão do Android. <strong>Não anexe avisos do banco com dados reais.</strong></p>
+</section>
+</main>
+<footer><p><a href="https://github.com/richizo/gladstone-gander">Código no GitHub</a></p></footer>
+</body>
+</html>

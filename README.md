@@ -18,7 +18,7 @@ App Android que lê os avisos de compra dos apps que você escolher e, no fim do
 os grava em uma planilha. Uso pessoal, instalado por APK.
 
 > **Estado:** fase 1. O app captura, lista e exporta amostras. Ainda **não envia nada**
-> e ainda não foi testado em um aparelho.
+> e está em teste no primeiro aparelho.
 
 ## Como funciona
 
@@ -54,6 +54,8 @@ O filtro é por palavras e pode errar. Confira os descartados de tempos em tempo
 **[Baixar o APK mais recente](https://github.com/richizo/gladstone-gander/releases/latest/download/app-release.apk)** e abrir no celular (Android 11 ou mais novo).
 [Notas da versão](https://github.com/richizo/gladstone-gander/releases/latest).
 
+**Primeira vez? Siga o [guia de instalação passo a passo](HELP.md)** (Play Protect, permissões e bateria).
+
 Para conferir que o arquivo saiu deste repositório (`gh` 2.67 ou mais novo, com login; veja também
 [como verificar](https://richizo.github.io/gladstone-gander/)):
 
@@ -81,15 +83,8 @@ e o APK publicado é preciso desinstalar, e o histórico do app se perde.
 
 ## Primeiro uso
 
-1. **Acesso a notificações:** libere o Gander. No Android 13 ou mais novo, se o item estiver
-   bloqueado, abra as informações do app e toque em **Permitir configurações restritas**.
-2. **Escolher apps:** marque bancos e carteiras.
-3. **Bateria:** em Xiaomi, ligue a inicialização automática, escolha **Sem restrições**
-   na economia de bateria e trave o app nos recentes.
-4. Faça uma compra e confira a lista.
-
-Se o app do banco não aparecer na lista, espere uma compra: quem manda aviso com R$
-passa a aparecer nos descartados e na escolha de apps.
+Escolha os apps, libere o acesso às notificações e tire a restrição de bateria. O passo a
+passo está no [HELP.md](HELP.md).
 
 ## Exportar amostras
 
