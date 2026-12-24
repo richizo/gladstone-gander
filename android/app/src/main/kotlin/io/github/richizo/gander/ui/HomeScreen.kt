@@ -5,10 +5,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
 import android.service.notification.NotificationListenerService
 import android.text.format.DateFormat
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,8 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -30,10 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.richizo.gander.R
 import io.github.richizo.gander.capture.PurchaseListenerService
 import io.github.richizo.gander.capture.Reason
 import io.github.richizo.gander.data.AppDatabase
@@ -49,15 +56,19 @@ fun HomeScreen(modifier: Modifier, onNavigate: (Screen) -> Unit) {
     val discards by remember { dao.discards() }.collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
 
-    var hasAccess by remember { mutableStateOf(false) }
+    var hasAccess by remember { mutableStateOf(hasNotificationAccess(context)) }
     var lastConnected by remember { mutableStateOf(0L) }
-    var selected by remember { mutableStateOf(0) }
+    var selected by remember { mutableStateOf(Settings(context).allowedApps.size) }
+    var batteryUnrestricted by remember { mutableStateOf(isBatteryUnrestricted(context)) }
+    var backgroundConfirmed by remember { mutableStateOf(Settings(context).backgroundConfirmed) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     LifecycleResumeEffect(Unit) {
         hasAccess = hasNotificationAccess(context)
         lastConnected = Settings(context).lastConnected
         selected = Settings(context).allowedApps.size
+        batteryUnrestricted = isBatteryUnrestricted(context)
+        backgroundConfirmed = Settings(context).backgroundConfirmed
         // a MIUI mata o processo sem avisar o serviço; abrir o app religa a captura
         if (hasAccess) {
             NotificationListenerService.requestRebind(ComponentName(context, PurchaseListenerService::class.java))
@@ -67,22 +78,56 @@ fun HomeScreen(modifier: Modifier, onNavigate: (Screen) -> Unit) {
 
     LazyColumn(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            Text("Gander", style = MaterialTheme.typography.headlineMedium)
-            Text(if (hasAccess) "✓ Acesso a notificações liberado" else "✗ Sem acesso a notificações")
-            Text("Última conexão: ${if (lastConnected == 0L) "nunca" else formatTime(lastConnected)}")
+            // o logo tem letras escuras, então leva o próprio fundo claro também no tema escuro
+            Image(
+                painterResource(R.drawable.logo),
+                contentDescription = "Gladstone Gander",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFFBF6EA), RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+            )
+        }
+        item {
+            val status = SetupStatus(selected, hasAccess, batteryUnrestricted, backgroundConfirmed, hasHiddenAutostart())
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (status.ready) "✓ Tudo pronto" else "Configuração: ${status.doneCount} de ${SetupStatus.STEPS}",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                if (status.ready && captures.isEmpty()) Text("Faça uma compra para testar.")
+                SetupCard(
+                    done = status.appsDone,
+                    title = "Apps escolhidos",
+                    detail = if (status.appsDone) "$selected marcado(s)" else "Nenhum app marcado",
+                    action = "Escolher apps",
+                ) { onNavigate(Screen.APPS) }
+                SetupCard(
+                    done = status.hasAccess,
+                    title = "Acesso a notificações",
+                    detail = if (status.hasAccess) "Liberado" else "Ainda não liberado",
+                    action = "Abrir configuração",
+                ) { context.startActivity(Intent(ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+                SetupCard(
+                    done = status.backgroundDone,
+                    title = "Bateria e inicialização",
+                    detail = status.backgroundDetail,
+                    action = "Abrir configuração",
+                ) { openAppDetails(context) }
+                if (status.confirmedByUser || !status.backgroundDone) {
+                    TextButton(onClick = {
+                        backgroundConfirmed = !backgroundConfirmed
+                        Settings(context).backgroundConfirmed = backgroundConfirmed
+                    }) { Text(if (status.confirmedByUser) "Desfazer minha confirmação" else "Já configurei bateria e inicialização") }
+                }
+                Text(
+                    "Última conexão: ${if (lastConnected == 0L) "nunca" else formatTime(lastConnected)}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(onClick = { onNavigate(Screen.APPS) }, Modifier.fillMaxWidth()) {
-                    Text("Escolher apps ($selected)")
-                }
-                OutlinedButton(
-                    onClick = { context.startActivity(Intent(ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-                    Modifier.fillMaxWidth(),
-                ) { Text("Acesso a notificações") }
-                OutlinedButton(onClick = { openAppDetails(context) }, Modifier.fillMaxWidth()) {
-                    Text("Bateria e inicialização automática")
-                }
                 OutlinedButton(
                     onClick = { onNavigate(Screen.EXPORT) },
                     Modifier.fillMaxWidth(),
@@ -135,6 +180,27 @@ fun HomeScreen(modifier: Modifier, onNavigate: (Screen) -> Unit) {
         )
     }
 }
+
+@Composable
+private fun SetupCard(done: Boolean, title: String, detail: String, action: String, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("${if (done) "✓" else "✗"} $title", style = MaterialTheme.typography.titleMedium)
+            Text(detail)
+            Text(
+                action,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+private fun isBatteryUnrestricted(context: Context) =
+    context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+
+// Redmi e POCO também se declaram como Xiaomi
+private fun hasHiddenAutostart() = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
 
 private fun Reason.label() = when (this) {
     Reason.APP_NOT_ALLOWED -> "tem R$, mas o app não está marcado"

@@ -13,6 +13,10 @@ class Settings(context: Context) {
         get() = preferences.getLong("lastConnected", 0)
         set(value) = preferences.edit().putLong("lastConnected", value).apply()
 
+    var backgroundConfirmed: Boolean
+        get() = preferences.getBoolean("backgroundConfirmed", false)
+        set(value) = preferences.edit().putBoolean("backgroundConfirmed", value).apply()
+
     var deletedAt: Long
         get() = preferences.getLong("deletedAt", 0)
         set(value) = preferences.edit().putLong("deletedAt", value).apply()
