@@ -137,6 +137,29 @@ class BankReaderTest {
         assertEquals(200L, read(notice.copy(postedAt = millis(2027, 3, 10, 10, 21)))?.amountCents)
     }
 
+    private fun pan(text: String) =
+        read(Notice(packageName = "br.com.bancopan.cartoes", text = text, postedAt = millis(2027, 3, 10, 10, 21)))
+
+    private fun panPix(name: String, institution: String = "BANCO EXEMPLO - IP") =
+        "Seu PIX para conta de $name, $institution, CPF ***.000.000-**, no valor de R$75,00 foi realizado com sucesso!"
+
+    @Test
+    fun readsPixSentFromPan() {
+        assertEquals(
+            BankEvent(Kind.PIX_SENT, "Pan", 7500, "Maria de Exemplo", 1, LocalDateTime.of(2027, 3, 10, 10, 21)),
+            pan(panPix("Maria de Exemplo")),
+        )
+        assertEquals("Fulano", pan(panPix("Fulano 12345678901", "EXEMPLO, S.A."))?.counterparty)
+    }
+
+    @Test
+    fun rejectsWhatPanDidNotConfirm() {
+        assertNull(pan(panPix("Fulano").replace("foi realizado", "não foi realizado")))
+        assertNull(pan("Aviso: " + panPix("Fulano")))
+        assertNull(pan("Você recebeu um PIX no valor de R$75,00."))
+        assertNull(itau(panPix("Fulano")))
+    }
+
     @Test
     fun readsOnlyTheBankApp() {
         assertNull(read(Notice(packageName = "com.outro", text = purchase("1,00", "LOJA"))))

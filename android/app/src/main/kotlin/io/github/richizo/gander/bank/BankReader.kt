@@ -38,10 +38,20 @@ private val itauPix = Regex(
     """^\s*Você${SPACE}enviou$SPACE$AMOUNT${SPACE}para$SPACE([^,\n]{1,80}),$SPACE(?:CPF|CNPJ)""",
 )
 
+private val panPix = Regex(
+    """^\s*Seu${SPACE}PIX${SPACE}para${SPACE}conta${SPACE}de$SPACE([^,\n]{1,80}),.{1,160}?""" +
+        """no${SPACE}valor${SPACE}de$SPACE$AMOUNT${SPACE}foi${SPACE}realizado""",
+)
+
 // razão social de MEI costuma trazer o CPF ou o CNPJ dentro do nome
 private val taxId = Regex("""[0-9*•Xx][0-9*•Xx./-]{9,}""")
 
-fun hasReader(packageName: String) = packageName == "com.itau"
+private val readers: Map<String, (String, Long) -> BankEvent?> = mapOf(
+    "com.itau" to { content, postedAt -> readItauPurchase(content, postedAt) ?: readItauPix(content, postedAt) },
+    "br.com.bancopan.cartoes" to ::readPanPix,
+)
+
+fun hasReader(packageName: String) = packageName in readers
 
 fun BankEvent.summary(): String {
     val label = if (kind == Kind.PIX_SENT) "Pix enviado" else "Compra"
@@ -51,13 +61,11 @@ fun BankEvent.summary(): String {
 }
 
 fun read(notice: Notice): BankEvent? {
-    if (!hasReader(notice.packageName)) return null
-    return sequenceOf(notice.bigText, notice.text).firstNotNullOfOrNull {
-        readPurchase(it, notice.postedAt) ?: readPix(it, notice.postedAt)
-    }
+    val reader = readers[notice.packageName] ?: return null
+    return sequenceOf(notice.bigText, notice.text).firstNotNullOfOrNull { reader(it, notice.postedAt) }
 }
 
-private fun readPurchase(content: String, postedAt: Long): BankEvent? {
+private fun readItauPurchase(content: String, postedAt: Long): BankEvent? {
     val (installmentFlag, amount, count, store, day, month, hour, minute) =
         itauPurchase.find(content)?.destructured ?: return null
     // sem o número de parcelas não há como dividir o total; melhor não ler
@@ -83,11 +91,20 @@ private fun readPurchase(content: String, postedAt: Long): BankEvent? {
     )
 }
 
-private fun readPix(content: String, postedAt: Long): BankEvent? {
+private fun readItauPix(content: String, postedAt: Long): BankEvent? {
     val (amount, recipient) = itauPix.find(content)?.destructured ?: return null
+    return pixSent("Itaú", amount, recipient, postedAt)
+}
+
+private fun readPanPix(content: String, postedAt: Long): BankEvent? {
+    val (recipient, amount) = panPix.find(content)?.destructured ?: return null
+    return pixSent("Pan", amount, recipient, postedAt)
+}
+
+private fun pixSent(bank: String, amount: String, recipient: String, postedAt: Long): BankEvent? {
     return BankEvent(
         kind = Kind.PIX_SENT,
-        bank = "Itaú",
+        bank = bank,
         amountCents = cents(amount) ?: return null,
         counterparty = withoutTaxId(recipient) ?: return null,
         installments = 1,
