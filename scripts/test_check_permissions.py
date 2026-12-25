@@ -15,10 +15,14 @@ class CheckPermissionsTest(unittest.TestCase):
     def test_accepts_only_the_private_receiver_permission(self):
         self.assertEqual(check_permissions.unexpected(dump(OWN)), [])
 
-    def test_reports_internet(self):
+    def test_accepts_what_the_updater_needs(self):
+        permissions = ("android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES")
+        self.assertEqual(check_permissions.unexpected(dump(OWN, *permissions)), [])
+
+    def test_reports_a_permission_outside_the_list(self):
         self.assertEqual(
-            check_permissions.unexpected(dump(OWN, "android.permission.INTERNET")),
-            ["android.permission.INTERNET"],
+            check_permissions.unexpected(dump(OWN, "android.permission.CAMERA")),
+            ["android.permission.CAMERA"],
         )
 
     def test_reports_permission_limited_to_newer_android(self):

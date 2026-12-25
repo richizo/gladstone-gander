@@ -57,7 +57,7 @@
   <section class="privacy">
     <h2>O que acontece com seus dados</h2>
     <ul>
-      <li>Nesta fase o app não tem permissão de internet.</li>
+      <li>A internet serve só para procurar e baixar atualização no GitHub. A procura diária vem desligada. Nenhum dado dos avisos é enviado.</li>
       <li>O texto capturado fica no aparelho, fora do backup do Android.</li>
       <li>Os avisos dos outros apps são examinados em memória; dos que têm R$ fica só a contagem.</li>
       <li>A exportação não mascara nomes e endereços: você apaga na prévia antes de salvar.</li>
@@ -67,8 +67,8 @@
   <section>
     <h2>Como verificar</h2>
     <p>Não precisa confiar na descrição: confira o APK que você baixou.</p>
-    <h3>1. Ele não pede acesso à internet</h3>
-    <p>Com o Android SDK instalado; <code>aapt2</code> e <code>apksigner</code> ficam em <code>build-tools/&lt;versão&gt;/</code>. A lista não pode conter <code>android.permission.INTERNET</code>.</p>
+    <h3>1. Ele pede só o necessário para se atualizar</h3>
+    <p>Com o Android SDK instalado; <code>aapt2</code> e <code>apksigner</code> ficam em <code>build-tools/&lt;versão&gt;/</code>. As únicas permissões do Android na lista devem ser <code>INTERNET</code> e <code>REQUEST_INSTALL_PACKAGES</code>.</p>
     <pre><code>aapt2 dump permissions app-release.apk</code></pre>
     <h3>2. Ele foi gerado por este repositório</h3>
     <p>Com o <a href="https://cli.github.com">GitHub CLI</a> 2.67 ou mais novo, depois de <code>gh auth login</code>.</p>
@@ -79,7 +79,7 @@
     <pre><code>apksigner verify --print-certs app-release.apk</code></pre>
     <p>O SHA-256 do certificado deve ser:</p>
     <pre><code>71bee71ccd2c6888c4207ec5f72fadc2de15b2fff1d1bcf2e8f493ee0a398a9b</code></pre>
-    <p>Essas verificações mostram de onde o arquivo veio e quais permissões ele pede. O acesso às notificações não aparece nessa lista, porque você o concede nas configurações. Sem internet o app não envia nada sozinho, mas o que você exportar segue o caminho que der ao arquivo. Nada disso substitui uma auditoria do código, que este projeto ainda não teve.</p>
+    <p>Essas verificações mostram de onde o arquivo veio e quais permissões ele pede. O acesso às notificações não aparece nessa lista, porque você o concede nas configurações. Com permissão de internet, a lista de permissões não prova que nada é enviado: isso só se confirma lendo o código. O que você exportar segue o caminho que der ao arquivo. Nada disso substitui uma auditoria do código, que este projeto ainda não teve.</p>
   </section>
   <section>
     <h2>Próximas fases</h2>

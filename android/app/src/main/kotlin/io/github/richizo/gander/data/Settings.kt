@@ -17,6 +17,18 @@ class Settings(context: Context) {
         get() = preferences.getBoolean("backgroundConfirmed", false)
         set(value) = preferences.edit().putBoolean("backgroundConfirmed", value).apply()
 
+    var autoUpdate: Boolean
+        get() = preferences.getBoolean("autoUpdate", false)
+        set(value) = preferences.edit().putBoolean("autoUpdate", value).apply()
+
+    var lastUpdateCheck: Long
+        get() = preferences.getLong("lastUpdateCheck", 0)
+        set(value) = preferences.edit().putLong("lastUpdateCheck", value).apply()
+
+    var foundVersion: String
+        get() = preferences.getString("foundVersion", null).orEmpty()
+        set(value) = preferences.edit().putString("foundVersion", value).apply()
+
     var deletedAt: Long
         get() = preferences.getLong("deletedAt", 0)
         set(value) = preferences.edit().putLong("deletedAt", value).apply()

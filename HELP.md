@@ -39,7 +39,7 @@ pronto. Quando tudo estiver certo, aparece **✓ Tudo pronto**.
 ## 4. Liberar o acesso às notificações
 
 Essa permissão deixa o app ver **todas** as notificações do celular. O Gander só guarda o texto
-dos apps que você marcou e não tem acesso à internet.
+dos apps que você marcou. A internet é usada só para as atualizações.
 
 No Android 11 ou 12, basta ligar (passo 1 abaixo). No Android 13 ou mais novo, o sistema bloqueia
 essa permissão em apps instalados por fora da loja; aí a ordem importa.
@@ -71,6 +71,16 @@ início automático**.
 ## 6. Testar
 
 Faça uma compra e abra o Gander. Ela deve aparecer em **Capturados**.
+
+## Atualizar
+
+No cartão **Atualização**, toque em **Procurar agora**. Para ele procurar ao ser aberto, no
+máximo uma vez por dia, ligue a chave do cartão. Quando houver versão nova, toque em
+**Baixar e instalar**. Na primeira vez o Android pede para permitir que o Gander instale apps:
+permita, volte e toque de novo. O Play Protect pode pedir confirmação.
+Depois, se quiser, desligue essa permissão do Gander nas configurações.
+
+Quem está em uma versão anterior à 0.4.0 precisa baixar pelo link do passo 1 mais uma vez.
 
 ## Problemas comuns
 

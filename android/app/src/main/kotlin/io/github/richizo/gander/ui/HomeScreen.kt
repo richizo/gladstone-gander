@@ -65,6 +65,7 @@ fun HomeScreen(modifier: Modifier, onNavigate: (Screen) -> Unit) {
     var batteryUnrestricted by remember { mutableStateOf(isBatteryUnrestricted(context)) }
     var backgroundConfirmed by remember { mutableStateOf(Settings(context).backgroundConfirmed) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val updater = rememberUpdater()
 
     LifecycleResumeEffect(Unit) {
         hasAccess = hasNotificationAccess(context)
@@ -129,6 +130,7 @@ fun HomeScreen(modifier: Modifier, onNavigate: (Screen) -> Unit) {
                 )
             }
         }
+        item { UpdateCard(updater) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedButton(

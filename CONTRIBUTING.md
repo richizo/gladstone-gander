@@ -50,8 +50,8 @@ Check that CodeQL supports the new version before upgrading Kotlin.
 
 ## Scope
 
-The app must not send notification text anywhere, and it has no internet permission in the
-current phase. Changes that weaken the filtering of codes, passwords or messages will not be
+The app must not send notification text anywhere. The internet permission exists only for the
+in-app update, which talks to GitHub and sends nothing about the user's notifications. Changes that weaken the filtering of codes, passwords or messages will not be
 accepted.
 
 Contributions are licensed under the [MIT License](LICENSE).

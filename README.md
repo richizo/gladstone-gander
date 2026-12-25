@@ -17,7 +17,7 @@ Site: <https://richizo.github.io/gladstone-gander/>
 App Android que lê os avisos de compra dos apps que você escolher e, no fim do projeto,
 os grava em uma planilha. Uso pessoal, instalado por APK.
 
-> **Estado:** fase 1. O app captura, lista e exporta amostras. Ainda **não envia nada**
+> **Estado:** fase 1. O app captura, lista e exporta amostras. Ainda **não envia nenhum dado dos avisos**
 > e está em teste no primeiro aparelho.
 
 ## Como funciona
@@ -38,7 +38,9 @@ não marcados e resumos de grupo não são contados.
 
 ## Privacidade
 
-- Sem permissão de internet.
+- A internet serve só para procurar e baixar atualização no GitHub. A procura ao abrir o
+  app (uma vez por dia) vem desligada; sem ela, o app só conecta quando você procura ou baixa
+  uma atualização. Nenhum dado dos avisos é enviado; o GitHub vê seu endereço IP.
 - Só guarda texto dos apps marcados na tela, e a lista começa vazia. Os avisos dos demais
   apps são examinados em memória, e dos que têm R$ fica a contagem.
 - Avisos com código, senha, PIN ou token são descartados, assim como mensagens.
