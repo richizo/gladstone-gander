@@ -16,6 +16,7 @@ data class BankEvent(
     val kind: Kind,
     val bank: String,
     val amountCents: Long,
+    /** Vazio quando o aviso não diz quem recebeu. */
     val counterparty: String,
     val installments: Int,
     val at: LocalDateTime,
@@ -43,26 +44,40 @@ private val panPix = Regex(
         """no${SPACE}valor${SPACE}de$SPACE$AMOUNT${SPACE}foi${SPACE}realizado""",
 )
 
+// o aviso termina no valor; qualquer continuação pode ser estorno ou falha
+private val neonPix = Regex(
+    """^\s*Você${SPACE}enviou${SPACE}um${SPACE}Pix${SPACE}no${SPACE}valor${SPACE}de$SPACE$AMOUNT\.?\s*$""",
+)
+
 // razão social de MEI costuma trazer o CPF ou o CNPJ dentro do nome
 private val taxId = Regex("""[0-9*•Xx][0-9*•Xx./-]{9,}""")
 
 private val readers: Map<String, (String, Long) -> BankEvent?> = mapOf(
     "com.itau" to { content, postedAt -> readItauPurchase(content, postedAt) ?: readItauPix(content, postedAt) },
     "br.com.bancopan.cartoes" to ::readPanPix,
+    "br.com.neon" to ::readNeonPix,
 )
+
+// o leitor depende de onde o texto termina; o curto esconderia a continuação do longo
+private val wholeTextOnly = setOf("br.com.neon")
 
 fun hasReader(packageName: String) = packageName in readers
 
 fun BankEvent.summary(): String {
     val label = if (kind == Kind.PIX_SENT) "Pix enviado" else "Compra"
     val value = String.format(brazil, "R$ %,d,%02d", amountCents / 100, amountCents % 100)
-    val parts = listOfNotNull(value, counterparty, bank, "${installments}x".takeIf { installments > 1 }, at.format(shortDate))
+    val parts = listOfNotNull(value, counterparty.ifEmpty { null }, bank, "${installments}x".takeIf { installments > 1 }, at.format(shortDate))
     return "$label: ${parts.joinToString(" · ")}"
 }
 
 fun read(notice: Notice): BankEvent? {
     val reader = readers[notice.packageName] ?: return null
-    return sequenceOf(notice.bigText, notice.text).firstNotNullOfOrNull { reader(it, notice.postedAt) }
+    val contents = if (notice.packageName in wholeTextOnly) {
+        sequenceOf(notice.bigText.ifEmpty { notice.text })
+    } else {
+        sequenceOf(notice.bigText, notice.text)
+    }
+    return contents.firstNotNullOfOrNull { reader(it, notice.postedAt) }
 }
 
 private fun readItauPurchase(content: String, postedAt: Long): BankEvent? {
@@ -93,20 +108,25 @@ private fun readItauPurchase(content: String, postedAt: Long): BankEvent? {
 
 private fun readItauPix(content: String, postedAt: Long): BankEvent? {
     val (amount, recipient) = itauPix.find(content)?.destructured ?: return null
-    return pixSent("Itaú", amount, recipient, postedAt)
+    return pixSent("Itaú", amount, withoutTaxId(recipient) ?: return null, postedAt)
 }
 
 private fun readPanPix(content: String, postedAt: Long): BankEvent? {
     val (recipient, amount) = panPix.find(content)?.destructured ?: return null
-    return pixSent("Pan", amount, recipient, postedAt)
+    return pixSent("Pan", amount, withoutTaxId(recipient) ?: return null, postedAt)
 }
 
-private fun pixSent(bank: String, amount: String, recipient: String, postedAt: Long): BankEvent? {
+private fun readNeonPix(content: String, postedAt: Long): BankEvent? {
+    val (amount) = neonPix.find(content)?.destructured ?: return null
+    return pixSent("Neon", amount, "", postedAt)
+}
+
+private fun pixSent(bank: String, amount: String, counterparty: String, postedAt: Long): BankEvent? {
     return BankEvent(
         kind = Kind.PIX_SENT,
         bank = bank,
         amountCents = cents(amount) ?: return null,
-        counterparty = withoutTaxId(recipient) ?: return null,
+        counterparty = counterparty,
         installments = 1,
         at = dateTime(postedAt).withSecond(0).withNano(0),
     )

@@ -160,6 +160,31 @@ class BankReaderTest {
         assertNull(itau(panPix("Fulano")))
     }
 
+    private fun neon(text: String) =
+        read(Notice(packageName = "br.com.neon", text = text, postedAt = millis(2027, 3, 10, 10, 21)))
+
+    @Test
+    fun readsPixSentFromNeonWithoutRecipient() {
+        val event = neon("Você enviou um Pix no valor de R$ 75,00")
+        assertEquals(BankEvent(Kind.PIX_SENT, "Neon", 7500, "", 1, LocalDateTime.of(2027, 3, 10, 10, 21)), event)
+        assertEquals("Pix enviado: R$ 75,00 · Neon · 10/03 10:21", event?.summary())
+    }
+
+    @Test
+    fun rejectsWhatNeonDidNotConfirm() {
+        assertNull(neon("Você recebeu um Pix no valor de R$ 75,00"))
+        assertNull(neon("Aviso: Você enviou um Pix no valor de R$ 75,00"))
+        assertNull(neon("Você enviou um Pix no valor de R$ 75,00 que foi estornado"))
+    }
+
+    @Test
+    fun doesNotFallBackToTheShortNeonTextWhenTheBigTextSaysMore() {
+        val sent = "Você enviou um Pix no valor de R$ 75,00"
+        val notice = Notice(packageName = "br.com.neon", text = sent, bigText = "$sent que foi estornado")
+        assertNull(read(notice))
+        assertEquals(7500L, read(notice.copy(bigText = sent))?.amountCents)
+    }
+
     @Test
     fun readsOnlyTheBankApp() {
         assertNull(read(Notice(packageName = "com.outro", text = purchase("1,00", "LOJA"))))
