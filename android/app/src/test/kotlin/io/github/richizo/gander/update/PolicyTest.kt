@@ -36,10 +36,10 @@ class PolicyTest {
     }
 
     @Test
-    fun onlyTheUpdaterUsesTheNetwork() {
+    fun onlyTheUpdaterAndTheSenderUseTheNetwork() {
         val network = Regex("""java\.net\.|openConnection|HttpURLConnection|android\.net\.http|WebView|DownloadManager""")
         val offenders = File("src/main/kotlin").walk()
-            .filter { it.extension == "kt" && it.parentFile?.name != "update" && network.containsMatchIn(it.readText()) }
+            .filter { it.extension == "kt" && it.parentFile?.name !in setOf("update", "send") && network.containsMatchIn(it.readText()) }
             .map { it.name }
             .toList()
         assertEquals(emptyList<String>(), offenders)
