@@ -8,8 +8,6 @@
   "preview_urls": false,
   // sem o log de invocação da Cloudflare, que guardaria cabeçalhos e IP; ficam só as linhas do Worker
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
-  // todo dia às 03:00 de São Paulo
-  "triggers": { "crons": ["0 6 * * *"] },
   "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
   "vars": { "RETENTION_MONTHS": "13" }
 }

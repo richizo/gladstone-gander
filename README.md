@@ -18,7 +18,7 @@ App Android que lê os avisos de compra dos apps que você escolher e, no fim do
 os grava em uma planilha. Uso pessoal, instalado por APK.
 
 > **Estado:** o app captura, lista, exporta amostras e já lê avisos de três bancos. Ainda **não envia
-> nenhum dado dos avisos**. O servidor está em construção. Veja o [roteiro](#roteiro).
+> nenhum dado dos avisos**. O servidor já recebe eventos; falta o app enviar. Veja o [roteiro](#roteiro).
 
 ## Como funciona
 
@@ -131,8 +131,8 @@ O build debug permite capturas de tela. Use-o só com dados fictícios.
 
 ### Servidor
 
-Em `server/`, com [Bun](https://bun.sh). Ainda não está publicado: os testes e a demonstração usam um
-Postgres em memória e eventos inventados.
+Em `server/`, com [Bun](https://bun.sh). Os testes e a demonstração usam um Postgres em memória e eventos
+inventados.
 
 ```bash
 cd server
@@ -150,9 +150,11 @@ Proteções já implementadas no servidor. O lado do app, inclusive a chave no K
 - Conteúdo cifrado além do HTTPS, opcional.
 
 A limpeza apaga o evento 13 meses depois da compra (ou da última parcela); o prazo muda com
-`RETENTION_MONTHS`, de 1 a 120. Ela só passa a rodar quando for agendada, na publicação.
+`RETENTION_MONTHS`, de 1 a 120. Ela roda no próprio Worker, depois
+de um envio aceito, sem usar os agendamentos da conta. Sem envios,
+nada é apagado: o que venceu sai no primeiro envio aceito depois.
 
-O servidor ainda não foi publicado. Para publicar o seu (Cloudflare Workers e Postgres na Neon, ambos
+Para publicar o seu (Cloudflare Workers e Postgres na Neon, ambos
 com plano gratuito):
 
 1. Na Neon, crie o projeto e guarde o endereço de conexão do dono em um arquivo que só você leia
@@ -203,7 +205,7 @@ atestado de origem. A chave de assinatura fica nos secrets do environment `andro
 |---|---|---|
 | 1 | Capturar, listar e exportar avisos | ✅ pronto |
 | 2 | Leitura por banco (tabela abaixo) | 🟡 em andamento |
-| 3 | Servidor (Cloudflare Worker + Postgres na Neon): recebe os campos já lidos, aplica as regras de lançamento e só registra o que lançaria | 🟡 regras prontas, falta publicar |
+| 3 | Servidor (Cloudflare Worker + Postgres na Neon): recebe os campos já lidos, aplica as regras de lançamento e só registra o que lançaria | ✅ no ar |
 | 4 | Gravação na planilha | ⬜ |
 | 5 | App: configurar para onde enviar o JSON | ⬜ |
 | 6 | Conferência contra as faturas | ⬜ |

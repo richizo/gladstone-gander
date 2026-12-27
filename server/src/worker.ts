@@ -29,6 +29,11 @@ function limitKey(ip: string) {
   return groups.slice(0, 4).join(":");
 }
 
+const DAY_MS = 86_400_000;
+const RETRY_MS = 3_600_000;
+
+type Context = { waitUntil(task: Promise<unknown>): void };
+
 const list = (value: string | undefined) => (value ?? "").split(",").filter(Boolean);
 
 const privateKey = (pkcs8: string) =>
@@ -42,6 +47,19 @@ const privateKey = (pkcs8: string) =>
 
 export function createWorker(connect: (url: string) => Query, log: (line: string) => void) {
   let app: ReturnType<typeof createApp> | undefined;
+  let nextPurge = 0;
+
+  // sem cron: o plano gratuito limita os agendamentos por conta. Cada instância tenta uma vez por dia,
+  // e repetir entre instâncias é inofensivo. Sem envios aceitos, o que venceu continua no banco.
+  const clean = async (env: Env) => {
+    try {
+      const months = retentionMonths(env.RETENTION_MONTHS);
+      log(JSON.stringify({ purge: await purge(connect(env.CLEANUP_DATABASE_URL), months), months }));
+    } catch (error) {
+      nextPurge = Date.now() + RETRY_MS;
+      log(JSON.stringify({ purge: "falhou", error: error instanceof Error ? error.name : typeof error }));
+    }
+  };
 
   const build = async (env: Env) =>
     createApp({
@@ -53,7 +71,7 @@ export function createWorker(connect: (url: string) => Query, log: (line: string
     });
 
   return {
-    async fetch(request: Request, env: Env): Promise<Response> {
+    async fetch(request: Request, env: Env, context: Context): Promise<Response> {
       try {
         // antes de qualquer trabalho: token errado também gasta cota
         const { success } = await env.RATE_LIMITER.limit({ key: limitKey(request.headers.get("cf-connecting-ip") ?? "") });
@@ -62,23 +80,18 @@ export function createWorker(connect: (url: string) => Query, log: (line: string
           return new Response(null, { status: 429 });
         }
         app ??= build(env);
-        return await (await app)(request);
+        const response = await (await app)(request);
+        // só depois de um envio autenticado e aceito: ninguém de fora dispara um DELETE
+        if (request.method === "POST" && response.ok && Date.now() >= nextPurge) {
+          nextPurge = Date.now() + DAY_MS;
+          context.waitUntil(clean(env));
+        }
+        return response;
       } catch (error) {
         app = undefined;
         // só o tipo: a mensagem pode repetir um segredo mal formado
         log(JSON.stringify({ status: 500, reason: "configuracao", error: error instanceof Error ? error.name : typeof error }));
         return new Response(null, { status: 500 });
-      }
-    },
-
-    async scheduled(_event: unknown, env: Env) {
-      try {
-        const months = retentionMonths(env.RETENTION_MONTHS);
-        const deleted = await purge(connect(env.CLEANUP_DATABASE_URL), months);
-        log(JSON.stringify({ purge: deleted, months }));
-      } catch (error) {
-        log(JSON.stringify({ purge: "falhou", error: error instanceof Error ? error.name : typeof error }));
-        throw new Error("limpeza falhou");
       }
     },
   };

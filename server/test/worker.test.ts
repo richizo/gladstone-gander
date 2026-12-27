@@ -17,6 +17,7 @@ let used: string[];
 let lines: string[];
 let allowed: boolean;
 let env: Env;
+const idle = { waitUntil: () => {} };
 
 const worker = () =>
   createWorker(
@@ -93,15 +94,15 @@ describe("preparação do banco", () => {
 describe("Worker", () => {
   test("grava com o usuário do app e responde a leitura", async () => {
     const app = worker();
-    const sent = await app.fetch(signedRequest(JSON.stringify(card()), { token, privateKey: phone.privateKey }), env);
+    const sent = await app.fetch(signedRequest(JSON.stringify(card()), { token, privateKey: phone.privateKey }), env, idle);
     expect(sent.status).toBe(201);
-    expect((await (await app.fetch(get(), env)).json()) as unknown[]).toHaveLength(1);
-    expect(used).toEqual(["url-do-app"]);
+    expect((await (await app.fetch(get(), env, idle)).json()) as unknown[]).toHaveLength(1);
+    expect(used).toEqual(["url-do-app", "url-da-limpeza"]);
   });
 
   test("acima do limite responde 429 sem tocar no banco", async () => {
     allowed = false;
-    expect((await worker().fetch(get(), env)).status).toBe(429);
+    expect((await worker().fetch(get(), env, idle)).status).toBe(429);
     expect(used).toEqual([]);
     expect(lines).toEqual(['{"status":429,"reason":"limite"}']);
   });
@@ -110,27 +111,86 @@ describe("Worker", () => {
     const keys: string[] = [];
     const counted = { ...env, RATE_LIMITER: { limit: async ({ key }: { key: string }) => (keys.push(key), { success: true }) } };
     for (const ip of ["2001:db8:1:2:aaaa::1", "2001:db8:1:2:bbbb::2", "2001:db8::1", "203.0.113.7"]) {
-      await worker().fetch(new Request("https://gander.test/", { headers: { "cf-connecting-ip": ip } }), counted);
+      await worker().fetch(new Request("https://gander.test/", { headers: { "cf-connecting-ip": ip } }), counted, idle);
     }
     expect(keys).toEqual(["2001:db8:1:2", "2001:db8:1:2", "2001:db8:0:0", "203.0.113.7"]);
   });
 
   test("configuração errada responde 500 sem vazar o valor, e se recupera", async () => {
     const app = worker();
-    expect((await app.fetch(get(), { ...env, NAME_KEYS: "segredo-ruim" })).status).toBe(500);
+    expect((await app.fetch(get(), { ...env, NAME_KEYS: "segredo-ruim" }, idle)).status).toBe(500);
     expect(lines.join()).not.toContain("segredo");
-    expect((await app.fetch(get(), env)).status).toBe(200);
+    expect((await app.fetch(get(), env, idle)).status).toBe(200);
   });
 
-  test("a limpeza usa o outro usuário e registra quanto apagou", async () => {
-    await query("insert into events (id, device, kind, bank, amount_cents, counterparty, installments, at) values ('a','c','card_purchase','Itaú',1,'x',1,'2000-01-01T00:00')");
-    await worker().scheduled({}, env);
-    expect(used).toEqual(["url-da-limpeza"]);
-    expect(lines).toEqual(['{"purge":1,"months":13}']);
+  const old = () =>
+    query("insert into events (id, device, kind, bank, amount_cents, counterparty, installments, at) values ('velho','c','card_purchase','Pan',1,'x',1,'2000-01-01T00:00')");
+  const exists = async () => (await query("select 1 from events where id = 'velho'")).length === 1;
+
+  // o plano gratuito limita os agendamentos por conta: a limpeza pega carona em um envio aceito
+  const run = async (app: ReturnType<typeof worker>, request: Request, over: Partial<Env> = {}) => {
+    const pending: Promise<unknown>[] = [];
+    const response = await app.fetch(request, { ...env, ...over }, { waitUntil: (p) => void pending.push(p) });
+    await Promise.all(pending);
+    return { response, pending: pending.length };
+  };
+  const send = () => signedRequest(JSON.stringify(card()), { token, privateKey: phone.privateKey });
+
+  test("um envio aceito dispara a limpeza com o outro usuário", async () => {
+    await old();
+    const { response } = await run(worker(), send());
+    expect(response.status).toBe(201);
+    expect(await exists()).toBe(false);
+    expect(used).toEqual(["url-do-app", "url-da-limpeza"]);
+    expect(lines).toContain('{"purge":1,"months":13}');
   });
 
-  test("falha na limpeza aparece no log e marca o agendamento como falho", async () => {
-    await expect(worker().scheduled({}, { ...env, RETENTION_MONTHS: "zero" })).rejects.toThrow("limpeza falhou");
-    expect(lines).toEqual(['{"purge":"falhou","error":"Error"}']);
+  test("leitura e envio recusado não disparam", async () => {
+    await old();
+    const app = worker();
+    expect((await run(app, get())).pending).toBe(0);
+    expect((await run(app, signedRequest(JSON.stringify(card()), { token, privateKey: deviceKeys().privateKey }))).pending).toBe(0);
+    expect(await exists()).toBe(true);
+  });
+
+  test("roda no máximo uma vez por dia na mesma instância", async () => {
+    const app = worker();
+    let clock = Date.parse("2027-03-10T00:00:00Z");
+    const now = Date.now;
+    Date.now = () => clock;
+    try {
+      expect((await run(app, send())).pending).toBe(1);
+      clock += 23 * 3_600_000;
+      expect((await run(app, send())).pending).toBe(0);
+      clock += 3_600_000;
+      expect((await run(app, send())).pending).toBe(1);
+    } finally {
+      Date.now = now;
+    }
+  });
+
+  test("depois de falhar, tenta de novo em uma hora", async () => {
+    const app = worker();
+    let clock = Date.parse("2027-03-10T00:00:00Z");
+    const now = Date.now;
+    Date.now = () => clock;
+    try {
+      const broken = { RETENTION_MONTHS: "zero" };
+      expect((await run(app, send(), broken)).pending).toBe(1);
+      clock += 59 * 60_000;
+      expect((await run(app, send(), broken)).pending).toBe(0);
+      clock += 60_000;
+      expect((await run(app, send())).pending).toBe(1);
+      clock += 3_600_000;
+      expect((await run(app, send())).pending).toBe(0);
+    } finally {
+      Date.now = now;
+    }
+  });
+
+  test("falha na limpeza vai para o log sem mudar a resposta do envio", async () => {
+    const { response } = await run(worker(), send(), { RETENTION_MONTHS: "zero" });
+    expect(response.status).toBe(201);
+    expect(lines).toContain('{"purge":"falhou","error":"Error"}');
   });
 });
