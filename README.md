@@ -149,8 +149,11 @@ Proteções já implementadas no servidor. O lado do app, inclusive a chave no K
 - Nomes cifrados no banco (AES-GCM), presos aos demais campos da linha.
 - Conteúdo cifrado além do HTTPS, opcional.
 
+A limpeza apaga o evento 13 meses depois da compra (ou da última parcela); o prazo muda com
+`RETENTION_MONTHS`, de 1 a 120. Ela só passa a rodar quando for agendada, na publicação.
+
 Falta antes de publicar: a entrada do Worker, a ligação com o Postgres, o limite de requisições e o
-prazo para apagar os eventos.
+agendamento dessa limpeza.
 
 ## Publicar uma versão
 
