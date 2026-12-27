@@ -36,12 +36,15 @@ jobs:
       - name: Test release scripts
         run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
 
+      - name: Generate database schema
+        working-directory: android
+        run: |
+          ./gradlew :app:kspDebugKotlin --no-daemon -q
+          echo "SCHEMA $(base64 -w0 app/schemas/io.github.richizo.gander.data.AppDatabase/2.json)"
+
       - name: Test, lint and build
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --no-daemon
-
-      - name: Show database schema
-        run: cat android/app/schemas/io.github.richizo.gander.data.AppDatabase/2.json
 
       - name: Check APK permissions
         run: python3 -B scripts/check_permissions.py android/app/build/outputs/apk/release/app-release.apk
