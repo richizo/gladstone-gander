@@ -53,7 +53,8 @@ class Settings(context: Context) {
         get() = preferences.getBoolean("encrypt", false)
         set(value) = preferences.edit().putBoolean("encrypt", value).apply()
 
-    var unauthorized: Boolean
-        get() = preferences.getBoolean("unauthorized", false)
-        set(value) = preferences.edit().putBoolean("unauthorized", value).apply()
+    /** Por que o último envio não saiu, sem conteúdo: "HTTP 404" ou o tipo do erro. Vazio se saiu. */
+    var lastSendError: String
+        get() = preferences.getString("lastSendError", null).orEmpty()
+        set(value) = preferences.edit().putString("lastSendError", value).apply()
 }

@@ -19,19 +19,27 @@ import java.util.concurrent.Executors
 private const val JOB_ID = 1
 private const val FIRST_RETRY_MS = 30_000L
 private const val TIMEOUT_MS = 15_000
+private const val RESPONSE_LIMIT = 1024
 
-/** Sem servidor configurado nada entra na fila: o envio é opcional e vem desligado. */
+// um esvaziamento por vez: dois ao mesmo tempo mandariam versões diferentes do mesmo aviso
+private val draining = Any()
+
+/**
+ * Sem servidor configurado nada entra na fila: o envio é opcional e vem desligado.
+ * Roda dentro da transação da captura, para um aviso não ficar gravado e fora da fila.
+ */
 fun enqueue(context: Context, captureId: Long, notice: Notice) {
     if (endpoint(Settings(context).serverUrl) == null) return
     val event = read(notice) ?: return
     AppDatabase.get(context).dao().enqueue(captureId, UUID.randomUUID().toString(), System.currentTimeMillis()) { id ->
         eventJson(id, event)
     }
-    scheduleSend(context)
 }
 
+/** Fora da thread principal. Sem nada pendente não reagenda, para não zerar a espera entre tentativas. */
 fun scheduleSend(context: Context) {
     if (endpoint(Settings(context).serverUrl) == null) return
+    if (AppDatabase.get(context).dao().pendingCount() == 0) return
     val job = JobInfo.Builder(JOB_ID, ComponentName(context, SendService::class.java))
         .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
         .setBackoffCriteria(FIRST_RETRY_MS, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
@@ -42,16 +50,25 @@ fun scheduleSend(context: Context) {
 class SendService : JobService() {
     private val executor = Executors.newSingleThreadExecutor()
 
+    @Volatile
+    private var stopped = false
+
     override fun onStartJob(params: JobParameters): Boolean {
+        stopped = false
         executor.execute {
-            val again = runCatching { drain() }.getOrDefault(true)
+            val again = runCatching { synchronized(draining) { drain() } }
+                .onFailure { Settings(this).lastSendError = it.javaClass.simpleName }
+                .getOrDefault(true)
             jobFinished(params, again)
         }
         return true
     }
 
     // reenviar é inofensivo: o servidor reconhece o mesmo id
-    override fun onStopJob(params: JobParameters) = true
+    override fun onStopJob(params: JobParameters): Boolean {
+        stopped = true
+        return true
+    }
 
     override fun onDestroy() {
         executor.shutdown()
@@ -63,22 +80,27 @@ class SendService : JobService() {
         val settings = Settings(this)
         val url = endpoint(settings.serverUrl) ?: return false
         val dao = AppDatabase.get(this).dao()
-        for (item in dao.pending()) {
-            val result = outcome(post(url, item.body, settings))
-            settings.unauthorized = result == Outcome.UNAUTHORIZED
+        for (queued in dao.pending()) {
+            if (stopped) return true
+            // relê antes de cada envio: o aviso pode ter mudado ou sido apagado
+            val item = dao.stillPending(queued.eventId) ?: continue
+            val (status, response) = post(url, item.body, settings)
+            val result = outcome(status, response)
+            settings.lastSendError = if (result == Outcome.SENT) "" else "HTTP $status"
             when (result) {
-                Outcome.SENT -> dao.mark(item.eventId, SendStatus.SENT)
-                Outcome.REJECTED -> dao.mark(item.eventId, SendStatus.REJECTED)
-                Outcome.UNAUTHORIZED, Outcome.RETRY -> return true
+                Outcome.SENT -> dao.mark(item.eventId, item.body, SendStatus.SENT)
+                Outcome.REJECTED -> dao.mark(item.eventId, item.body, SendStatus.REJECTED)
+                Outcome.RETRY -> return true
             }
         }
-        return false
+        return dao.pendingCount() > 0
     }
 
-    private fun post(url: URL, event: String, settings: Settings): Int {
+    private fun post(url: URL, event: String, settings: Settings): Pair<Int, String> {
         // cifra pedida e sem chave válida falha aqui: nunca cai para o envio aberto
-        val body = if (settings.encrypt) encrypt(event, settings.serverKey) else event
-        val encryption = if (settings.encrypt) ENCRYPTION else ""
+        val secret = settings.encrypt
+        val body = if (secret) encrypt(event, settings.serverKey) else event
+        val encryption = if (secret) ENCRYPTION else ""
         val timestamp = System.currentTimeMillis()
         val connection = url.openConnection() as HttpURLConnection
         try {
@@ -95,9 +117,23 @@ class SendService : JobService() {
             connection.setRequestProperty("X-Gander-Signature", DeviceKeys.sign(message))
             if (encryption.isNotEmpty()) connection.setRequestProperty("X-Gander-Encryption", encryption)
             connection.outputStream.use { it.write(body.toByteArray()) }
-            return connection.responseCode
+            val status = connection.responseCode
+            val response = if (status < 300) connection.inputStream.use { it.readStart() } else ""
+            return status to response
         } finally {
             connection.disconnect()
         }
     }
+}
+
+// a resposta esperada tem poucos bytes; um endereço errado pode devolver uma página enorme
+private fun java.io.InputStream.readStart(): String {
+    val buffer = ByteArray(RESPONSE_LIMIT)
+    var size = 0
+    while (size < buffer.size) {
+        val read = read(buffer, size, buffer.size - size)
+        if (read < 0) break
+        size += read
+    }
+    return String(buffer, 0, size)
 }

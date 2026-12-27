@@ -66,16 +66,19 @@ object DeviceKeys {
         return "${encoder.encodeToString(cipher.iv)}:${encoder.encodeToString(cipher.doFinal(text.toByteArray()))}"
     }
 
-    private fun open(sealed: String): String? = runCatching {
+    private fun open(sealed: String): String {
         val (iv, data) = sealed.split(':').map { Base64.getDecoder().decode(it) }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, sealingKey(), GCMParameterSpec(128, iv))
-        String(cipher.doFinal(data))
-    }.getOrNull()
+        return String(cipher.doFinal(data))
+    }
 
-    /** 256 bits: o código de cadastro leva o resumo, que só é seguro com um token assim. */
+    /**
+     * 256 bits: o código de cadastro leva o resumo, que só é seguro com um token assim.
+     * Se não abrir, falha em vez de trocar: um token novo exige cadastrar o aparelho de novo.
+     */
     @Synchronized
-    fun token(settings: Settings): String = open(settings.sealedToken) ?: run {
+    fun token(settings: Settings): String = settings.sealedToken.takeIf { it.isNotEmpty() }?.let(::open) ?: run {
         val bytes = ByteArray(32).also(random::nextBytes)
         val token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
         settings.sealedToken = seal(token)

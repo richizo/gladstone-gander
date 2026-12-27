@@ -88,11 +88,11 @@ class ProtocolTest {
 
     @Test
     fun onlyAClearRefusalDropsAnEvent() {
-        assertEquals(Outcome.SENT, outcome(201))
-        assertEquals(Outcome.SENT, outcome(200))
-        listOf(400, 409, 413).forEach { assertEquals(Outcome.REJECTED, outcome(it)) }
-        assertEquals(Outcome.UNAUTHORIZED, outcome(401))
-        // endereço errado ou servidor fora: o aviso continua na fila
-        listOf(301, 404, 429, 500, 503).forEach { assertEquals(Outcome.RETRY, outcome(it)) }
+        assertEquals(Outcome.SENT, outcome(201, """{"result":"inserted"}"""))
+        assertEquals(Outcome.SENT, outcome(200, """{"result":"same"}"""))
+        listOf("", "<html>ok</html>", """{"result":"conflict"}""").forEach { assertEquals(Outcome.RETRY, outcome(200, it)) }
+        listOf(409, 413, 422).forEach { assertEquals(Outcome.REJECTED, outcome(it, "")) }
+        // endereço ou cifra errados, cadastro pendente ou servidor fora
+        listOf(301, 400, 401, 404, 429, 500, 503).forEach { assertEquals(Outcome.RETRY, outcome(it, "")) }
     }
 }

@@ -65,7 +65,7 @@ describe("acesso", () => {
     await post(card({ amountCents: 0, counterparty: "Nome Secreto" }));
     await post(card(), { token: "errado" });
     expect(logs).toEqual([
-      '{"status":400,"reason":"evento","who":"celular"}',
+      '{"status":422,"reason":"evento","who":"celular"}',
       '{"status":401,"reason":"token"}',
     ]);
     const broken = await createApp({
@@ -158,7 +158,7 @@ describe("eventos", () => {
     ["lista", [card()]],
     ["não é JSON", "{"],
   ])("recusa %s", async (_, body) => {
-    expect((await post(body)).status).toBe(400);
+    expect((await post(body)).status).toBe(body === "{" ? 400 : 422);
   });
 
   test("recusa corpo grande", async () => {

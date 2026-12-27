@@ -73,7 +73,8 @@ private fun ephemeralKeys() =
     KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
 
 /** ECDH com chave descartável, HKDF-SHA256 e AES-GCM, como o servidor abre. */
-fun encrypt(
+// chave e vetor só vêm de fora nos testes: repetidos, quebrariam o AES-GCM
+internal fun encrypt(
     plain: String,
     serverPublicKey: String,
     ephemeral: KeyPair = ephemeralKeys(),
@@ -101,12 +102,16 @@ fun encrypt(
         .toString()
 }
 
-enum class Outcome { SENT, REJECTED, UNAUTHORIZED, RETRY }
+enum class Outcome { SENT, REJECTED, RETRY }
 
-fun outcome(status: Int) = when (status) {
-    200, 201 -> Outcome.SENT
-    // o servidor entendeu e recusou este conteúdo: repetir não muda a resposta
-    400, 409, 413 -> Outcome.REJECTED
-    401 -> Outcome.UNAUTHORIZED
+fun outcome(status: Int, response: String) = when (status) {
+    // uma página qualquer respondendo 200 não pode dar o aviso por enviado
+    200, 201 -> if (acknowledged(response)) Outcome.SENT else Outcome.RETRY
+    // o servidor entendeu e recusou este evento: repetir não muda a resposta
+    409, 413, 422 -> Outcome.REJECTED
+    // 400, 401, 404 e o resto são configuração ou servidor fora: o aviso continua na fila
     else -> Outcome.RETRY
 }
+
+private fun acknowledged(response: String) =
+    runCatching { JSONObject(response).getString("result") }.getOrNull() in setOf("inserted", "same")

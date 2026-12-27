@@ -61,8 +61,9 @@ Check that CodeQL supports the new version before upgrading Kotlin.
 ## Scope
 
 The app must not send notification text anywhere. The server accepts only the fields already read
-from a notice, never its text, and strips tax IDs that come inside a name. The internet permission exists only for the
-in-app update, which talks to GitHub and sends nothing about the user's notifications. Changes that weaken the filtering of codes, passwords or messages will not be
+from a notice, never its text, and strips tax IDs that come inside a name. The internet permission serves the
+in-app update, which talks to GitHub and sends nothing about the user's notifications, and the optional sending of
+the read fields to a server the user configures, which is off until an address is set. Changes that weaken the filtering of codes, passwords or messages will not be
 accepted.
 
 Contributions are licensed under the [MIT License](LICENSE).

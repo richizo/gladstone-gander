@@ -138,7 +138,8 @@ export async function createApp({ store, devices, readers, decryptionKeys = [], 
       return refuse(400, "conteudo", phone.id);
     }
     const event = parseEvent(input);
-    if (!event) return refuse(400, "evento", phone.id);
+    // 422 separa o evento inválido, que o app descarta, de configuração errada, que ele tenta de novo
+    if (!event) return refuse(422, "evento", phone.id);
 
     const result = await store.insert(event, phone.id);
     await record(event, phone.id, result);

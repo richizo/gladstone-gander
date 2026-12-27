@@ -125,8 +125,18 @@ abstract class CaptureDao {
     @Query("SELECT * FROM outbox WHERE status = 'PENDING' ORDER BY createdAt")
     abstract fun pending(): List<OutboxEntity>
 
-    @Query("UPDATE outbox SET status = :status WHERE eventId = :eventId")
-    abstract fun mark(eventId: String, status: SendStatus)
+    @Query("SELECT * FROM outbox WHERE eventId = :eventId AND status = 'PENDING'")
+    abstract fun stillPending(eventId: String): OutboxEntity?
+
+    /** Só marca se o conteúdo é o que foi enviado; o que já saiu não fica guardado no aparelho. */
+    @Query(
+        "UPDATE outbox SET status = :status, body = CASE WHEN :status = 'SENT' THEN '' ELSE body END " +
+            "WHERE eventId = :eventId AND body = :body AND status = 'PENDING'",
+    )
+    abstract fun mark(eventId: String, body: String, status: SendStatus)
+
+    @Query("SELECT COUNT(*) FROM outbox WHERE status = 'PENDING'")
+    abstract fun pendingCount(): Int
 
     @Query("SELECT status, COUNT(*) AS total FROM outbox GROUP BY status")
     abstract fun sendCounts(): Flow<List<SendCount>>

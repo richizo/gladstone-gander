@@ -27,7 +27,7 @@ class PurchaseListenerService : NotificationListenerService() {
         // reconectar não recaptura o que foi apagado nem reconta descartes já contados
         val deletedAt = Settings(this).deletedAt
         // o que ficou na fila antes de reiniciar o celular volta a ser agendado aqui
-        scheduleSend(this)
+        executor.execute { scheduleSend(this) }
         activeNotifications?.filter { it.postTime > deletedAt }?.forEach { handle(it, countDiscards = false) }
     }
 
@@ -47,9 +47,13 @@ class PurchaseListenerService : NotificationListenerService() {
         val notice = sbn.toNotice()
         val allowed = Settings(this).allowedApps
         executor.execute {
-            val dao = AppDatabase.get(this).dao()
+            val database = AppDatabase.get(this)
+            val dao = database.dao()
             when (val decision = decide(notice, allowed)) {
-                Decision.Accept -> dao.record(notice)?.let { enqueue(this, it, notice) }
+                Decision.Accept -> {
+                    database.runInTransaction { dao.record(notice)?.let { enqueue(this, it, notice) } }
+                    scheduleSend(this)
+                }
                 is Decision.Discard -> if (countDiscards) dao.count(notice.packageName, decision.reason)
                 Decision.Ignore -> Unit
             }
