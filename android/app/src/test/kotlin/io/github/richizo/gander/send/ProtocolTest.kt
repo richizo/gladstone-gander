@@ -127,4 +127,12 @@ class ProtocolTest {
         assertNotNull(formError("https://gander.test", true, ""))
         assertNotNull(formError("https://gander.test", true, "AAAA"))
     }
+
+    @Test
+    fun explainsWhetherItWillBeSentAgain() {
+        assertEquals("", explainSendError(""))
+        listOf(409, 413, 422).forEach { assertTrue(explainSendError("HTTP $it").contains("não será reenviado")) }
+        listOf("HTTP 200", "HTTP 301", "HTTP 404").forEach { assertTrue(explainSendError(it).contains("endereço")) }
+        assertTrue(explainSendError("IOException").contains("Nova tentativa"))
+    }
 }

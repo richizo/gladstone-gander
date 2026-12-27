@@ -24,6 +24,10 @@ private const val RESPONSE_LIMIT = 1024
 // um esvaziamento por vez: dois ao mesmo tempo mandariam versões diferentes do mesmo aviso
 private val draining = Any()
 
+// salvar a configuração não espera a fila inteira, só o envio em andamento
+@Volatile
+private var interrupted = false
+
 /**
  * Sem servidor configurado nada entra na fila: o envio é opcional e vem desligado.
  * Roda dentro da transação da captura, para um aviso não ficar gravado e fora da fila.
@@ -49,7 +53,9 @@ fun scheduleSend(context: Context) {
 
 /** Fora da thread principal: espera o envio em andamento, para o token novo não ir ao servidor antigo. */
 fun saveServer(context: Context, address: String, encrypt: Boolean, serverKey: String, keepPending: Boolean) {
+    interrupted = true
     synchronized(draining) {
+        interrupted = false
         val settings = Settings(context)
         val origin = serverOrigin(address)
         if (origin != null) {
@@ -65,6 +71,15 @@ fun saveServer(context: Context, address: String, encrypt: Boolean, serverKey: S
         settings.lastSendError = ""
     }
     scheduleSend(context)
+}
+
+/** Para um token exposto: o atual deixa de ser usado e o celular precisa ser cadastrado de novo. */
+fun renewToken(context: Context) {
+    interrupted = true
+    synchronized(draining) {
+        interrupted = false
+        Settings(context).sealedToken = ""
+    }
 }
 
 class SendService : JobService() {
@@ -101,7 +116,7 @@ class SendService : JobService() {
         val url = endpoint(settings.serverUrl) ?: return false
         val dao = AppDatabase.get(this).dao()
         for (queued in dao.pending()) {
-            if (stopped) return true
+            if (stopped || interrupted) return true
             // relê antes de cada envio: o aviso pode ter mudado ou sido apagado
             val item = dao.stillPending(queued.eventId) ?: continue
             val (status, response) = post(url, item.body, settings)
@@ -132,6 +147,7 @@ class SendService : JobService() {
             connection.readTimeout = TIMEOUT_MS
             connection.setRequestProperty("Authorization", "Bearer ${DeviceKeys.token(settings)}")
             connection.setRequestProperty("Content-Type", "application/json")
+            connection.setRequestProperty("User-Agent", "gander")
             connection.setRequestProperty("X-Gander-Timestamp", timestamp.toString())
             val message = signingMessage(url, timestamp, encryption, body)
             connection.setRequestProperty("X-Gander-Signature", DeviceKeys.sign(message))

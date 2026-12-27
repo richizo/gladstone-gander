@@ -43,8 +43,9 @@ não marcados e resumos de grupo não são contados.
   para enviar os campos lidos a ele. A procura ao abrir o
   app (uma vez por dia) vem desligada; sem ela, o app só conecta quando você procura ou baixa
   uma atualização. O GitHub vê seu endereço IP.
-- Sem servidor configurado, nenhum dado dos avisos sai do aparelho. Com um, saem tipo, banco, valor,
-  nome, parcelas, data e a identificação do envio, nunca o texto. Endereço `http://` é aceito, com aviso:
+- Sem servidor configurado, nada é enviado: dos avisos só sai o que você exportar. Com um, saem tipo,
+  banco, valor, nome, parcelas e data, nunca o texto completo (o nome é tirado dele). Cada envio leva
+  também o token e a assinatura do aparelho e o horário, e o servidor vê seu endereço IP. Endereço `http://` é aceito, com aviso:
   a rede consegue ler o token e os dados.
 - Só guarda texto dos apps marcados na tela, e a lista começa vazia. Os avisos dos demais
   apps são examinados em memória, e dos que têm R$ fica a contagem.
@@ -121,7 +122,7 @@ e, mais adiante, preencher a planilha.
 | | Só o app | App + servidor |
 |---|---|---|
 | Captura, lista e exportação | ✅ | ✅ |
-| Dados dos avisos saem do celular | não | os campos lidos (tipo, banco, valor, nome, parcelas, data) e a identificação do envio |
+| Dados dos avisos saem do celular | não | os campos lidos (tipo, banco, valor, nome, parcelas, data), token, assinatura e horário do aparelho |
 | O que você precisa | o APK | o APK e um servidor seu |
 
 O servidor deste repositório roda no plano gratuito da Cloudflare e da Neon. O app não fica preso a ele:
@@ -139,7 +140,7 @@ bun run demo
 
 Proteções já implementadas no servidor. No app, as chaves ficam no Android Keystore:
 
-- Só HTTPS.
+- Só HTTPS. O app aceita `http://` para outros servidores, mas este recusa, e o token já terá passado aberto.
 - Cada aparelho tem um token e assina o envio; o servidor confere com a chave pública dele.
 - Quem grava não lê: a leitura usa outro token.
 - Nomes cifrados no banco (AES-GCM), presos aos demais campos da linha.
@@ -189,6 +190,8 @@ bun run cadastrar <código>
 bun run cadastrar --listar
 bun run cadastrar --remover <id>   # revoga o acesso do aparelho
 ```
+
+Para a cifra extra, cole no app o conteúdo de `~/.config/gladstone-gander/server-public-key.txt`.
 
 O arquivo de segredos é a origem da lista: atualize a cópia do cofre depois de cadastrar ou remover, ou uma
 cópia antiga pode devolver o acesso a um aparelho removido.

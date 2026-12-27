@@ -1,6 +1,10 @@
 package io.github.richizo.gander.data
 
 import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 
 class Settings(context: Context) {
     private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -52,6 +56,16 @@ class Settings(context: Context) {
     var encrypt: Boolean
         get() = preferences.getBoolean("encrypt", false)
         set(value) = preferences.edit().putBoolean("encrypt", value).apply()
+
+    /** O envio roda em segundo plano: a tela precisa saber quando o erro muda. */
+    fun sendErrors(): Flow<String> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "lastSendError") trySend(lastSendError)
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        trySend(lastSendError)
+        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
 
     /** Por que o último envio não saiu, sem conteúdo: "HTTP 404" ou o tipo do erro. Vazio se saiu. */
     var lastSendError: String

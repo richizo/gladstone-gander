@@ -145,8 +145,10 @@ fun formError(address: String, encrypt: Boolean, serverKey: String): String? = w
 
 fun explainSendError(error: String): String = when (error) {
     "" -> ""
-    "HTTP 401" -> "O servidor não reconheceu o celular: cadastre o código abaixo e confira o relógio."
+    "HTTP 401" -> "O servidor não reconheceu o celular: cadastre o código, confira o relógio e toque em Tentar agora."
     "HTTP 400" -> "O servidor recusou o formato: confira se o endereço usa https e a chave da cifra."
-    "HTTP 404" -> "Nada no endereço informado: confira o endereço."
+    "HTTP 409", "HTTP 413", "HTTP 422" -> "O servidor recusou um aviso ($error). Ele não será reenviado."
+    "HTTP 200", "HTTP 201", "HTTP 301", "HTTP 302", "HTTP 307", "HTTP 308", "HTTP 404" ->
+        "O endereço não parece ser o do servidor ($error): confira."
     else -> "Não saiu ($error). Nova tentativa mais tarde."
 }

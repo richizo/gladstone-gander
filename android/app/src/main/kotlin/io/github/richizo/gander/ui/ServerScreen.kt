@@ -46,6 +46,7 @@ import io.github.richizo.gander.send.DeviceKeys
 import io.github.richizo.gander.send.changesServer
 import io.github.richizo.gander.send.explainSendError
 import io.github.richizo.gander.send.formError
+import io.github.richizo.gander.send.renewToken
 import io.github.richizo.gander.send.saveServer
 import io.github.richizo.gander.send.scheduleSend
 import io.github.richizo.gander.send.serverOrigin
@@ -67,23 +68,29 @@ fun ServerScreen(modifier: Modifier) {
     var serverKey by rememberSaveable { mutableStateOf(settings.serverKey) }
     var saved by remember { mutableStateOf(settings.serverUrl) }
     var version by remember { mutableIntStateOf(0) }
-    var queued by remember { mutableIntStateOf(0) }
+    var changing by remember { mutableStateOf<Int?>(null) }
+    var renewing by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
 
     LifecycleResumeEffect(Unit) {
         version++
         onPauseOrDispose {}
     }
-    val lastError = remember(counts, version) { settings.lastSendError }
+    val lastError by remember { settings.sendErrors() }.collectAsStateWithLifecycle("")
     // a primeira chave demora a ser gerada no Keystore
     val registration by produceState<Result<Pair<String, String>>?>(null, saved, version) {
         value = if (saved.isEmpty()) null else withContext(Dispatchers.IO) { runCatching { DeviceKeys.registration(settings) } }
     }
 
     fun save(keepPending: Boolean) {
-        queued = 0
+        // o que vale é o que estava na tela no clique
+        val form = Triple(address.trim(), encrypt, serverKey)
+        changing = null
+        saving = true
         scope.launch {
-            withContext(Dispatchers.IO) { saveServer(context, address, encrypt, serverKey, keepPending) }
-            saved = address.trim()
+            withContext(Dispatchers.IO) { saveServer(context, form.first, form.second, form.third, keepPending) }
+            saved = form.first
+            saving = false
             version++
         }
     }
@@ -99,7 +106,7 @@ fun ServerScreen(modifier: Modifier) {
             address,
             { address = it },
             Modifier.fillMaxWidth(),
-            label = { Text("Endereço (vazio desliga)") },
+            label = { Text("Endereço (vazio desliga; a fila fica guardada)") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
         )
@@ -130,23 +137,26 @@ fun ServerScreen(modifier: Modifier) {
         if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
         Button(
             onClick = {
-                scope.launch {
-                    val pending = withContext(Dispatchers.IO) {
-                        if (changesServer(settings.tokenOrigin, serverOrigin(address))) dao.pendingCount() else 0
-                    }
-                    if (pending > 0) queued = pending else save(keepPending = true)
+                if (changesServer(settings.tokenOrigin, serverOrigin(address))) {
+                    scope.launch { changing = withContext(Dispatchers.IO) { dao.pendingCount() } }
+                } else {
+                    save(keepPending = true)
                 }
             },
-            enabled = error == null,
-        ) { Text("Salvar") }
+            enabled = error == null && !saving,
+        ) { Text(if (saving) "Salvando…" else "Salvar") }
 
-        registration?.onSuccess { (code, fingerprint) ->
+        val edited = address.trim() != saved
+        if (edited) Text("Alterações ainda não salvas.", style = MaterialTheme.typography.bodySmall)
+        // o código de um endereço ainda não salvo pode deixar de valer ao salvar
+        registration?.takeUnless { edited || saving }?.onSuccess { (code, fingerprint) ->
             Text("Cadastro do celular", style = MaterialTheme.typography.titleMedium)
             Text("No computador do servidor, rode bun run cadastrar com o código e compare a conferência.")
             SelectionContainer {
                 Text("Conferência: $fingerprint", style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace)
             }
             OutlinedButton(onClick = { share(context, code) }) { Text("Compartilhar código de cadastro") }
+            TextButton(onClick = { renewing = true }) { Text("Gerar novo cadastro") }
         }?.onFailure {
             Text("Não consegui ler a chave do aparelho (${it.javaClass.simpleName}).", color = MaterialTheme.colorScheme.error)
         }
@@ -158,24 +168,48 @@ fun ServerScreen(modifier: Modifier) {
                     "${total[SendStatus.REJECTED] ?: 0} recusados",
             )
             if (lastError.isNotEmpty()) Text(explainSendError(lastError), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = {
-                scope.launch {
-                    withContext(Dispatchers.IO) { scheduleSend(context) }
-                    version++
-                }
-            }) { Text("Tentar agora") }
+            if ((total[SendStatus.PENDING] ?: 0) > 0) {
+                TextButton(onClick = { scope.launch(Dispatchers.IO) { scheduleSend(context) } }) { Text("Tentar agora") }
+            }
         }
     }
 
-    if (queued > 0) {
+    changing?.let { queued ->
         AlertDialog(
-            onDismissRequest = { queued = 0 },
+            onDismissRequest = { changing = null },
             title = { Text("Outro servidor") },
             text = {
-                Text("Há $queued aviso(s) na fila. O celular precisará ser cadastrado de novo. Enviar a fila ao servidor novo?")
+                val question = if (queued > 0) " Há $queued aviso(s) na fila: enviar ao servidor novo?" else ""
+                Text("O celular precisará ser cadastrado de novo.$question")
             },
-            confirmButton = { TextButton(onClick = { save(keepPending = true) }) { Text("Enviar ao novo") } },
-            dismissButton = { TextButton(onClick = { save(keepPending = false) }) { Text("Descartar a fila") } },
+            confirmButton = {
+                TextButton(onClick = { save(keepPending = true) }) { Text(if (queued > 0) "Enviar ao novo" else "Trocar") }
+            },
+            dismissButton = {
+                if (queued > 0) {
+                    TextButton(onClick = { save(keepPending = false) }) { Text("Descartar a fila") }
+                } else {
+                    TextButton(onClick = { changing = null }) { Text("Cancelar") }
+                }
+            },
+        )
+    }
+
+    if (renewing) {
+        AlertDialog(
+            onDismissRequest = { renewing = false },
+            title = { Text("Gerar novo cadastro?") },
+            text = { Text("O envio para até o código novo ser cadastrado no servidor.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    renewing = false
+                    scope.launch {
+                        withContext(Dispatchers.IO) { renewToken(context) }
+                        version++
+                    }
+                }) { Text("Gerar") }
+            },
+            dismissButton = { TextButton(onClick = { renewing = false }) { Text("Cancelar") } },
         )
     }
 }

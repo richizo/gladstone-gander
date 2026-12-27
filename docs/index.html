@@ -57,13 +57,13 @@
   <section>
     <h2>Servidor: só se você quiser</h2>
     <p><strong>O app não precisa de servidor.</strong> Capturar, listar e exportar avisos funciona só no celular.</p>
-    <p>Quem quiser pode ligar o envio para um servidor próprio. Saem do aparelho os campos lidos (tipo, banco, valor, nome, parcelas e data) e a identificação do envio, nunca o texto do aviso.</p>
+    <p>Quem quiser pode ligar o envio para um servidor próprio. Saem do aparelho os campos lidos (tipo, banco, valor, nome, parcelas e data) e a identificação do aparelho (token, assinatura e horário), nunca o texto completo do aviso. Com um endereço <code>http://</code>, a rede consegue ler o token e os dados.</p>
     <p><a href="https://github.com/richizo/gladstone-gander#servidor-opcional">Como montar o seu, no GitHub</a></p>
   </section>
   <section class="privacy">
     <h2>O que acontece com seus dados</h2>
     <ul>
-      <li>A internet serve para procurar e baixar atualização no GitHub (a procura diária vem desligada) e, só se você configurar um servidor, para enviar os campos lidos. Sem servidor, nenhum dado dos avisos sai do celular.</li>
+      <li>A internet serve para procurar e baixar atualização no GitHub (a procura diária vem desligada) e, só se você configurar um servidor, para enviar os campos lidos. Sem servidor, nada é enviado.</li>
       <li>O texto capturado fica no aparelho, fora do backup do Android.</li>
       <li>Os avisos dos outros apps são examinados em memória; dos que têm R$ fica só a contagem.</li>
       <li>A exportação não mascara nomes e endereços: você apaga na prévia antes de salvar.</li>
@@ -94,7 +94,7 @@
       <li>Leitura por banco (em andamento): Itaú testado no celular; PAN e Neon a confirmar</li>
       <li class="done">Servidor (opcional) que aplica as regras e só registra o que lançaria</li>
       <li>Gravação na planilha</li>
-      <li>Envio do app para um servidor que você configura, opcional (em andamento)</li>
+      <li>Envio do app para um servidor que você configura, opcional (falta testar no celular)</li>
       <li>Conferência contra as faturas</li>
     </ol>
     <p><a href="https://github.com/richizo/gladstone-gander#roteiro">Roteiro completo no GitHub</a></p>
