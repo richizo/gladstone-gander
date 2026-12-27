@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   pull_request:
     branches: [main]
 
@@ -39,6 +39,9 @@ jobs:
       - name: Test, lint and build
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --no-daemon
+
+      - name: Show database schema
+        run: cat android/app/schemas/io.github.richizo.gander.data.AppDatabase/2.json
 
       - name: Check APK permissions
         run: python3 -B scripts/check_permissions.py android/app/build/outputs/apk/release/app-release.apk

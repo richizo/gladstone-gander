@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Só para a atualização pelo GitHub; nenhum dado dos avisos é enviado. -->
+    <!-- Atualização pelo GitHub e, só se a pessoa configurar um servidor, envio dos campos lidos. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Para a fila de envio esperar a internet voltar. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <queries>
@@ -17,7 +19,8 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".ui.MainActivity"
@@ -32,6 +35,11 @@
         <receiver
             android:name=".update.InstallStatusReceiver"
             android:exported="false" />
+
+        <service
+            android:name=".send.SendService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
             android:name=".capture.PurchaseListenerService"

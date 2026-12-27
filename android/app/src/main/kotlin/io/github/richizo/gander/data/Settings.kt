@@ -32,4 +32,28 @@ class Settings(context: Context) {
     var deletedAt: Long
         get() = preferences.getLong("deletedAt", 0)
         set(value) = preferences.edit().putLong("deletedAt", value).apply()
+
+    var serverUrl: String
+        get() = preferences.getString("serverUrl", null).orEmpty()
+        set(value) = preferences.edit().putString("serverUrl", value).apply()
+
+    var serverKey: String
+        get() = preferences.getString("serverKey", null).orEmpty()
+        set(value) = preferences.edit().putString("serverKey", value).apply()
+
+    var deviceId: String
+        get() = preferences.getString("deviceId", null).orEmpty()
+        set(value) = preferences.edit().putString("deviceId", value).apply()
+
+    var sealedToken: String
+        get() = preferences.getString("sealedToken", null).orEmpty()
+        set(value) = preferences.edit().putString("sealedToken", value).apply()
+
+    var encrypt: Boolean
+        get() = preferences.getBoolean("encrypt", false)
+        set(value) = preferences.edit().putBoolean("encrypt", value).apply()
+
+    var unauthorized: Boolean
+        get() = preferences.getBoolean("unauthorized", false)
+        set(value) = preferences.edit().putBoolean("unauthorized", value).apply()
 }

@@ -7,6 +7,8 @@ import android.service.notification.StatusBarNotification
 import android.provider.Telephony
 import io.github.richizo.gander.data.AppDatabase
 import io.github.richizo.gander.data.Settings
+import io.github.richizo.gander.send.enqueue
+import io.github.richizo.gander.send.scheduleSend
 import java.util.concurrent.Executors
 
 private val chatApps = setOf(
@@ -24,6 +26,8 @@ class PurchaseListenerService : NotificationListenerService() {
         Settings(this).lastConnected = System.currentTimeMillis()
         // reconectar não recaptura o que foi apagado nem reconta descartes já contados
         val deletedAt = Settings(this).deletedAt
+        // o que ficou na fila antes de reiniciar o celular volta a ser agendado aqui
+        scheduleSend(this)
         activeNotifications?.filter { it.postTime > deletedAt }?.forEach { handle(it, countDiscards = false) }
     }
 
@@ -45,7 +49,7 @@ class PurchaseListenerService : NotificationListenerService() {
         executor.execute {
             val dao = AppDatabase.get(this).dao()
             when (val decision = decide(notice, allowed)) {
-                Decision.Accept -> dao.record(notice)
+                Decision.Accept -> dao.record(notice)?.let { enqueue(this, it, notice) }
                 is Decision.Discard -> if (countDiscards) dao.count(notice.packageName, decision.reason)
                 Decision.Ignore -> Unit
             }

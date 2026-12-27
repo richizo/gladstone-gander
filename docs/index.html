@@ -74,7 +74,7 @@
     <h2>Como verificar</h2>
     <p>Não precisa confiar na descrição: confira o APK que você baixou.</p>
     <h3>1. Ele pede só o necessário para se atualizar</h3>
-    <p>Com o Android SDK instalado; <code>aapt2</code> e <code>apksigner</code> ficam em <code>build-tools/&lt;versão&gt;/</code>. As únicas permissões do Android na lista devem ser <code>INTERNET</code> e <code>REQUEST_INSTALL_PACKAGES</code>.</p>
+    <p>Com o Android SDK instalado; <code>aapt2</code> e <code>apksigner</code> ficam em <code>build-tools/&lt;versão&gt;/</code>. As únicas permissões do Android na lista devem ser <code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code> (saber quando a internet voltou) e <code>REQUEST_INSTALL_PACKAGES</code>.</p>
     <pre><code>aapt2 dump permissions app-release.apk</code></pre>
     <h3>2. Ele foi gerado por este repositório</h3>
     <p>Com o <a href="https://cli.github.com">GitHub CLI</a> 2.67 ou mais novo, depois de <code>gh auth login</code>.</p>

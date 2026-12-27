@@ -9,6 +9,7 @@ from pathlib import Path
 # incluir uma permissão aqui muda a promessa de privacidade do site e do README
 ALLOWED = {
     "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.REQUEST_INSTALL_PACKAGES",
     "io.github.richizo.gander.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 }

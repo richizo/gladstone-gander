@@ -13,6 +13,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.richizo.gander.capture.Notice
 import io.github.richizo.gander.capture.Reason
 import io.github.richizo.gander.capture.Match
@@ -47,6 +49,20 @@ data class CaptureEntity(
 @Entity(tableName = "discard", primaryKeys = ["packageName", "reason"])
 data class DiscardEntity(val packageName: String, val reason: Reason, val total: Int)
 
+enum class SendStatus { PENDING, SENT, REJECTED }
+
+/** Fila de envio: guarda só o JSON dos campos lidos, nunca o texto do aviso. */
+@Entity(tableName = "outbox", indices = [Index("captureId", unique = true)])
+data class OutboxEntity(
+    @PrimaryKey val eventId: String,
+    val captureId: Long,
+    val body: String,
+    val status: SendStatus,
+    val createdAt: Long,
+)
+
+data class SendCount(val status: SendStatus, val total: Int)
+
 @Dao
 abstract class CaptureDao {
     @Query("SELECT * FROM capture ORDER BY postedAt DESC")
@@ -59,15 +75,16 @@ abstract class CaptureDao {
     protected abstract fun sameKey(packageName: String, sbnKey: String): List<CaptureEntity>
 
     @Insert
-    protected abstract fun insert(capture: CaptureEntity)
+    protected abstract fun insert(capture: CaptureEntity): Long
 
     @Update
     protected abstract fun update(capture: CaptureEntity)
 
+    /** Devolve o id do que mudou, ou null quando o aviso é repetido. */
     @Transaction
-    open fun record(notice: Notice) {
+    open fun record(notice: Notice): Long? {
         val matches = sameKey(notice.packageName, notice.key).map { it to match(it.toNotice(), notice) }
-        if (matches.any { it.second == Match.SAME }) return
+        if (matches.any { it.second == Match.SAME }) return null
         val outdated = matches.firstOrNull { it.second == Match.UPDATE }?.first
         val capture = CaptureEntity(
             id = outdated?.id ?: 0,
@@ -80,8 +97,42 @@ abstract class CaptureDao {
             postedAt = outdated?.postedAt ?: notice.postedAt,
             whenAt = notice.whenAt,
         )
-        if (outdated == null) insert(capture) else update(capture)
+        if (outdated == null) return insert(capture)
+        update(capture)
+        return outdated.id
     }
+
+    @Query("SELECT * FROM outbox WHERE captureId = :captureId")
+    protected abstract fun queued(captureId: Long): OutboxEntity?
+
+    @Insert
+    protected abstract fun insert(item: OutboxEntity)
+
+    @Update
+    protected abstract fun update(item: OutboxEntity)
+
+    /** Um envio por aviso: atualizar troca o conteúdo só enquanto não saiu, mantendo o id. */
+    @Transaction
+    open fun enqueue(captureId: Long, newId: String, now: Long, body: (eventId: String) -> String) {
+        val existing = queued(captureId)
+        if (existing == null) {
+            insert(OutboxEntity(newId, captureId, body(newId), SendStatus.PENDING, now))
+        } else if (existing.status == SendStatus.PENDING) {
+            update(existing.copy(body = body(existing.eventId)))
+        }
+    }
+
+    @Query("SELECT * FROM outbox WHERE status = 'PENDING' ORDER BY createdAt")
+    abstract fun pending(): List<OutboxEntity>
+
+    @Query("UPDATE outbox SET status = :status WHERE eventId = :eventId")
+    abstract fun mark(eventId: String, status: SendStatus)
+
+    @Query("SELECT status, COUNT(*) AS total FROM outbox GROUP BY status")
+    abstract fun sendCounts(): Flow<List<SendCount>>
+
+    @Query("DELETE FROM outbox")
+    protected abstract fun deleteOutbox()
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     protected abstract fun create(discard: DiscardEntity)
@@ -105,10 +156,21 @@ abstract class CaptureDao {
     open fun deleteAll() {
         deleteCaptures()
         deleteDiscards()
+        deleteOutbox()
     }
 }
 
-@Database(entities = [CaptureEntity::class, DiscardEntity::class], version = 1)
+private val addOutbox = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `outbox` (`eventId` TEXT NOT NULL, `captureId` INTEGER NOT NULL, " +
+                "`body` TEXT NOT NULL, `status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`eventId`))",
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_outbox_captureId` ON `outbox` (`captureId`)")
+    }
+}
+
+@Database(entities = [CaptureEntity::class, DiscardEntity::class, OutboxEntity::class], version = 2)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): CaptureDao
 
@@ -118,6 +180,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "gander.db")
+                .addMigrations(addOutbox)
                 .build()
                 .also { instance = it }
         }

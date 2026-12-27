@@ -1,0 +1,25 @@
+{
+  "device": {
+    "id": "android-1a2b3c4d",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEh05hvPxy1rjoNI2ELHSgMhPLIsA90wwQ38WwrN+vWk6X2SLO5aB6ksPV1hP32Oo8Zx6zW9cpVb4BK+ObBw8h6w==",
+    "tokenHash": "9d1642cb50b2e56a737232579de5f84e8cb9a92ba2038a3ee5c6129659aa782a",
+    "token": "token-de-teste-0123456789abcdef0123",
+    "fingerprint": "906c ce96 7827 f976"
+  },
+  "signing": {
+    "url": "https://Gander.Test:443/events",
+    "timestamp": 1800000000000,
+    "encryption": "v1",
+    "body": "{\"counterparty\":\"PADARIA SÃO JOÃO\"}",
+    "message": "gander-v1\nPOST\ngander.test\n/events\n1800000000000\nv1\n02c6bcb522b01a34c02452153a9fa843d09dfaa87a37f06e41fcea571b6f3d6c"
+  },
+  "encryption": {
+    "plain": "{\"counterparty\":\"PADARIA SÃO JOÃO\"}",
+    "serverPublicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETSMjKL7BglgdqD2IKQjanjuPyAZT6NJqf+QrVJmeITjRtdmiv7c/nnOm1eE1VWoCwUfRG9jpezUAliNxqcSHCg==",
+    "serverPrivateKey": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQga7O6uYD7bBkMLg+KBn0V9UJ35qL+fF0v9MueD6SQqiyhRANCAARNIyMovsGCWB2oPYgpCNqeO4/IBlPo0mp/5CtUmZ4hONG12aK/tz+ec6bV4TVVagLBR9Eb2Ol7NQCWI3GpxIcK",
+    "ephemeralPublicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElShtFx/NMnmP8ya9+QWMCKYk4altevLLNy478kTpx3xBTOnGntFDwZ6U6q7SspgVTxrSZ571G8hvZ9dtWEe8+A==",
+    "ephemeralPrivateKey": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgYfUNEnuyQvydpXJRB/YvMR0eNPCH0sjkoM/NBOYnee+hRANCAASVKG0XH80yeY/zJr35BYwIpiThqW168ss3LjvyROnHfEFM6cae0UPBnpTqrtKymBVPGtJnnvUbyG9n121YR7z4",
+    "iv": "AQIDBAUGBwgJCgsM",
+    "data": "ZBOSg10+fikucjK74xHvb8P4nWzPjHKbxoFg/M3J+QmP868iHCTeDmMJprFlxKbQh+OkmyY="
+  }
+}
