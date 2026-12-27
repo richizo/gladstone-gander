@@ -39,7 +39,7 @@ pronto. Quando tudo estiver certo, aparece **✓ Tudo pronto**.
 ## 4. Liberar o acesso às notificações
 
 Essa permissão deixa o app ver **todas** as notificações do celular. O Gander só guarda o texto
-dos apps que você marcou. A internet é usada só para as atualizações.
+dos apps que você marcou. A internet é usada para as atualizações e, só se você configurar um servidor, para enviar os campos lidos.
 
 No Android 11 ou 12, basta ligar (passo 1 abaixo). No Android 13 ou mais novo, o sistema bloqueia
 essa permissão em apps instalados por fora da loja; aí a ordem importa.

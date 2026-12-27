@@ -18,9 +18,8 @@ App Android que lê os avisos de compra dos apps que você escolher. Funciona so
 ligá-lo a um [servidor próprio](#servidor-opcional), que no fim do projeto grava as compras em uma planilha.
 Uso pessoal, instalado por APK.
 
-> **Estado:** o app captura, lista, exporta amostras e já lê avisos de três bancos. Ainda **não envia
-> nenhum dado dos avisos**: o envio ao servidor está em desenvolvimento e virá desligado. Veja o
-> [roteiro](#roteiro).
+> **Estado:** o app captura, lista, exporta amostras e já lê avisos de três bancos. O envio a um
+> servidor é opcional e vem desligado. Veja o [roteiro](#roteiro).
 
 ## Como funciona
 
@@ -40,9 +39,13 @@ não marcados e resumos de grupo não são contados.
 
 ## Privacidade
 
-- A internet serve só para procurar e baixar atualização no GitHub. A procura ao abrir o
+- A internet serve para procurar e baixar atualização no GitHub e, só se você configurar um servidor,
+  para enviar os campos lidos a ele. A procura ao abrir o
   app (uma vez por dia) vem desligada; sem ela, o app só conecta quando você procura ou baixa
-  uma atualização. Nenhum dado dos avisos é enviado; o GitHub vê seu endereço IP.
+  uma atualização. O GitHub vê seu endereço IP.
+- Sem servidor configurado, nenhum dado dos avisos sai do aparelho. Com um, saem tipo, banco, valor,
+  nome, parcelas, data e a identificação do envio, nunca o texto. Endereço `http://` é aceito, com aviso:
+  a rede consegue ler o token e os dados.
 - Só guarda texto dos apps marcados na tela, e a lista começa vazia. Os avisos dos demais
   apps são examinados em memória, e dos que têm R$ fica a contagem.
 - Avisos com código, senha, PIN ou token são descartados, assim como mensagens.
@@ -115,14 +118,14 @@ O arquivo é um JSON com uma lista de avisos:
 celular. O servidor é para quem quer que as compras saiam do aparelho, para aplicar as regras de lançamento
 e, mais adiante, preencher a planilha.
 
-| | Só o app (hoje) | App + servidor (em desenvolvimento) |
+| | Só o app | App + servidor |
 |---|---|---|
 | Captura, lista e exportação | ✅ | ✅ |
 | Dados dos avisos saem do celular | não | os campos lidos (tipo, banco, valor, nome, parcelas, data) e a identificação do envio |
 | O que você precisa | o APK | o APK e um servidor seu |
 
-O servidor deste repositório roda no plano gratuito da Cloudflare e da Neon. O app não ficará preso a ele:
-você informará o endereço, e o formato esperado está em [`server/src/event.ts`](server/src/event.ts).
+O servidor deste repositório roda no plano gratuito da Cloudflare e da Neon. O app não fica preso a ele:
+você informa o endereço, e o formato esperado está em [`server/src/event.ts`](server/src/event.ts).
 
 O código fica em `server/` e usa [Bun](https://bun.sh). Os testes e a demonstração usam um Postgres em
 memória e eventos inventados.
@@ -134,7 +137,7 @@ bun test
 bun run demo
 ```
 
-Proteções já implementadas no servidor. O lado do app, inclusive a chave no Keystore, vem com o envio:
+Proteções já implementadas no servidor. No app, as chaves ficam no Android Keystore:
 
 - Só HTTPS.
 - Cada aparelho tem um token e assina o envio; o servidor confere com a chave pública dele.
@@ -175,7 +178,7 @@ Guarde uma cópia do arquivo de segredos em um cofre cifrado, fora da máquina: 
 chave dos nomes eles se perdem. Rodar o `setup` de novo mantém tudo; com `--trocar-senhas`, reenvie os
 segredos em seguida.
 
-Nenhum envio é aceito até cadastrar o celular. O aplicativo mostrará (ainda em desenvolvimento)
+Nenhum envio é aceito até cadastrar o celular. Em **Servidor (opcional)**, salve o endereço: o app mostra
 um código de cadastro, que não é
 secreto (leva a chave pública e o resumo do token), e uma conferência, que deve ser igual à que o comando
 mostra antes de pedir confirmação. Publique a versão atual antes do primeiro cadastro (`bun run deploy`):
@@ -234,7 +237,7 @@ atestado de origem. A chave de assinatura fica nos secrets do environment `andro
 | 2 | Leitura por banco (tabela abaixo) | 🟡 em andamento |
 | 3 | Servidor (Cloudflare Worker + Postgres na Neon): recebe os campos já lidos, aplica as regras de lançamento e só registra o que lançaria | ✅ no ar |
 | 4 | Gravação na planilha | ⬜ |
-| 5 | App: enviar ao servidor que você configurar (opcional) | 🟡 em andamento |
+| 5 | App: enviar ao servidor que você configurar (opcional) | 🟡 falta testar no celular |
 | 6 | Conferência contra as faturas | ⬜ |
 
 Também está nos planos criar regras de leitura tocando nas palavras de um aviso.

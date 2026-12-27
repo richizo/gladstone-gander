@@ -4,6 +4,9 @@ import io.github.richizo.gander.bank.BankEvent
 import io.github.richizo.gander.bank.Kind
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
@@ -94,5 +97,34 @@ class ProtocolTest {
         listOf(409, 413, 422).forEach { assertEquals(Outcome.REJECTED, outcome(it, "")) }
         // endereço ou cifra errados, cadastro pendente ou servidor fora
         listOf(301, 400, 401, 404, 429, 500, 503).forEach { assertEquals(Outcome.RETRY, outcome(it, "")) }
+    }
+
+    @Test
+    fun aDifferentOriginIsAnotherServer() {
+        assertEquals("https://gander.test", serverOrigin("https://Gander.Test:443/api/"))
+        assertEquals("http://gander.test:8080", serverOrigin("http://gander.test:8080"))
+        assertFalse(changesServer("", "https://a.test"))
+        assertFalse(changesServer("https://a.test", serverOrigin("https://a.test/outro")))
+        assertFalse(changesServer("https://a.test", null))
+        assertTrue(changesServer("http://a.test", serverOrigin("https://a.test")))
+        assertTrue(changesServer("https://a.test", "https://b.test"))
+    }
+
+    @Test
+    fun warnsOnlyForPlainHttp() {
+        assertTrue(usesPlainHttp("http://192.168.0.10"))
+        assertFalse(usesPlainHttp("https://gander.test"))
+        assertFalse(usesPlainHttp("lixo"))
+    }
+
+    @Test
+    fun savesOnlyWhatCanSend() {
+        val key = vectors.getJSONObject("encryption").getString("serverPublicKey")
+        assertNull(formError("", true, ""))
+        assertNull(formError("https://gander.test", false, ""))
+        assertNull(formError("https://gander.test", true, " $key\n"))
+        assertNotNull(formError("gander.test", false, ""))
+        assertNotNull(formError("https://gander.test", true, ""))
+        assertNotNull(formError("https://gander.test", true, "AAAA"))
     }
 }

@@ -22,7 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-enum class Screen { HOME, APPS, EXPORT }
+enum class Screen { HOME, APPS, EXPORT, SERVER }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
                         Screen.HOME -> HomeScreen(modifier, onNavigate = { screen = it })
                         Screen.APPS -> AppsScreen(modifier)
                         Screen.EXPORT -> ExportScreen(modifier)
+                        Screen.SERVER -> ServerScreen(modifier)
                     }
                 }
             }

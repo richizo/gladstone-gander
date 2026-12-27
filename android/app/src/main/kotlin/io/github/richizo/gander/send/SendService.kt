@@ -47,6 +47,26 @@ fun scheduleSend(context: Context) {
     context.getSystemService(JobScheduler::class.java).schedule(job)
 }
 
+/** Fora da thread principal: espera o envio em andamento, para o token novo não ir ao servidor antigo. */
+fun saveServer(context: Context, address: String, encrypt: Boolean, serverKey: String, keepPending: Boolean) {
+    synchronized(draining) {
+        val settings = Settings(context)
+        val origin = serverOrigin(address)
+        if (origin != null) {
+            if (changesServer(settings.tokenOrigin, origin)) {
+                settings.sealedToken = ""
+                if (!keepPending) AppDatabase.get(context).dao().discardPending()
+            }
+            settings.tokenOrigin = origin
+        }
+        settings.serverUrl = address.trim()
+        settings.encrypt = encrypt
+        settings.serverKey = serverKey.trim()
+        settings.lastSendError = ""
+    }
+    scheduleSend(context)
+}
+
 class SendService : JobService() {
     private val executor = Executors.newSingleThreadExecutor()
 

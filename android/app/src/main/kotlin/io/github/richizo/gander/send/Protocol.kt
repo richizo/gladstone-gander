@@ -9,6 +9,7 @@ import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import java.time.format.DateTimeFormatter
@@ -115,3 +116,37 @@ fun outcome(status: Int, response: String) = when (status) {
 
 private fun acknowledged(response: String) =
     runCatching { JSONObject(response).getString("result") }.getOrNull() in setOf("inserted", "same")
+
+/** Protocolo, host e porta: mudou isso, é outro servidor. */
+fun serverOrigin(address: String): String? = endpoint(address)?.let { url ->
+    val port = url.port.takeIf { it != -1 && it != url.defaultPort }
+    "${url.protocol.lowercase(Locale.ROOT)}://${url.host.lowercase(Locale.ROOT)}" + port?.let { ":$it" }.orEmpty()
+}
+
+/** O token de um servidor não vale para outro: quem o recebeu poderia reusá-lo. */
+fun changesServer(tokenOrigin: String, origin: String?) =
+    tokenOrigin.isNotEmpty() && origin != null && origin != tokenOrigin
+
+fun usesPlainHttp(address: String) = serverOrigin(address)?.startsWith("http://") == true
+
+private fun isServerKey(key: String) = runCatching {
+    val bytes = Base64.getDecoder().decode(key.trim())
+    val public = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(bytes)) as ECPublicKey
+    public.params.curve.field.fieldSize == 256
+}.getOrDefault(false)
+
+/** O que impede salvar, ou null. Endereço vazio desliga o envio. */
+fun formError(address: String, encrypt: Boolean, serverKey: String): String? = when {
+    address.isBlank() -> null
+    endpoint(address) == null -> "Endereço inválido. Exemplo: https://meu-servidor.exemplo"
+    encrypt && !isServerKey(serverKey) -> "Cole a chave pública do servidor, ou desligue a cifra extra"
+    else -> null
+}
+
+fun explainSendError(error: String): String = when (error) {
+    "" -> ""
+    "HTTP 401" -> "O servidor não reconheceu o celular: cadastre o código abaixo e confira o relógio."
+    "HTTP 400" -> "O servidor recusou o formato: confira se o endereço usa https e a chave da cifra."
+    "HTTP 404" -> "Nada no endereço informado: confira o endereço."
+    else -> "Não saiu ($error). Nova tentativa mais tarde."
+}

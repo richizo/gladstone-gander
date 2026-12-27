@@ -138,6 +138,7 @@ fun HomeScreen(modifier: Modifier, onNavigate: (Screen) -> Unit) {
                     Modifier.fillMaxWidth(),
                     enabled = captures.isNotEmpty(),
                 ) { Text("Exportar amostras") }
+                OutlinedButton(onClick = { onNavigate(Screen.SERVER) }, Modifier.fillMaxWidth()) { Text("Servidor (opcional)") }
                 TextButton(onClick = { confirmDelete = true }) { Text("Apagar tudo") }
             }
         }
@@ -178,7 +179,7 @@ fun HomeScreen(modifier: Modifier, onNavigate: (Screen) -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Apagar tudo?") },
-            text = { Text("Avisos capturados e contagens serão removidos deste aparelho. Não há como desfazer.") },
+            text = { Text("Avisos capturados, contagens e a fila de envio serão removidos deste aparelho; o que já foi enviado continua no servidor. Não há como desfazer.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false

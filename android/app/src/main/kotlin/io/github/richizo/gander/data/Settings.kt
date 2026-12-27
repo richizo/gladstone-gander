@@ -57,4 +57,9 @@ class Settings(context: Context) {
     var lastSendError: String
         get() = preferences.getString("lastSendError", null).orEmpty()
         set(value) = preferences.edit().putString("lastSendError", value).apply()
+
+    /** Servidor para o qual o token atual foi gerado. */
+    var tokenOrigin: String
+        get() = preferences.getString("tokenOrigin", null).orEmpty()
+        set(value) = preferences.edit().putString("tokenOrigin", value).apply()
 }

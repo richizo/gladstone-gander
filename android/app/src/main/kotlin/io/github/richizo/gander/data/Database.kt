@@ -135,6 +135,9 @@ abstract class CaptureDao {
     )
     abstract fun mark(eventId: String, body: String, status: SendStatus)
 
+    @Query("DELETE FROM outbox WHERE status = 'PENDING'")
+    abstract fun discardPending()
+
     @Query("SELECT COUNT(*) FROM outbox WHERE status = 'PENDING'")
     abstract fun pendingCount(): Int
 
