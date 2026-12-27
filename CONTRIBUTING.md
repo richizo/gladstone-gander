@@ -1,6 +1,7 @@
 # Contributing to Gladstone Gander
 
-Gladstone Gander is an Android app, written in Kotlin, that reads purchase notifications.
+Gladstone Gander is an Android app, written in Kotlin, that reads purchase notifications, and a
+server in `server/`, written in TypeScript, that applies the bookkeeping rules.
 Use [GitHub Issues](https://github.com/richizo/gladstone-gander/issues) for bugs and feature
 requests. Report security issues through the private channel in [SECURITY.md](SECURITY.md).
 
@@ -23,6 +24,15 @@ not masked.
    ```sh
    cd android
    ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+   ```
+
+   For the server, with [Bun](https://bun.sh):
+
+   ```sh
+   cd server
+   bun install --frozen-lockfile
+   bun test
+   bun run typecheck
    ```
 
 4. Open a pull request against `main`. The branch must be up to date with `main`, the CI and
@@ -50,7 +60,8 @@ Check that CodeQL supports the new version before upgrading Kotlin.
 
 ## Scope
 
-The app must not send notification text anywhere. The internet permission exists only for the
+The app must not send notification text anywhere. The server accepts only the fields already read
+from a notice, never its text, and strips tax IDs that come inside a name. The internet permission exists only for the
 in-app update, which talks to GitHub and sends nothing about the user's notifications. Changes that weaken the filtering of codes, passwords or messages will not be
 accepted.
 

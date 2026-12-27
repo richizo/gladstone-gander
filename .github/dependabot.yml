@@ -16,6 +16,12 @@ updates:
       # exige compileSdk 37.1
       - dependency-name: "androidx.compose:compose-bom"
         versions: [">= 2026.12.00"]
+  - package-ecosystem: "bun"
+    directory: "/server"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

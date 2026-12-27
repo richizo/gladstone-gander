@@ -3,10 +3,10 @@ name: OSV-Scanner
 on:
   push:
     branches: [main]
-    paths: [android/app/gradle.lockfile, .github/workflows/osv-scanner.yml]
+    paths: [android/app/gradle.lockfile, server/bun.lock, .github/workflows/osv-scanner.yml]
   pull_request:
     branches: [main]
-    paths: [android/app/gradle.lockfile, .github/workflows/osv-scanner.yml]
+    paths: [android/app/gradle.lockfile, server/bun.lock, .github/workflows/osv-scanner.yml]
   schedule:
     - cron: '19 11 * * 2'
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Scan Gradle dependencies
+      - name: Scan dependencies
         shell: bash
         run: |
           scanner="$RUNNER_TEMP/osv-scanner"
@@ -33,4 +33,4 @@ jobs:
           printf '%s  %s\n' fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8 "$scanner" \
             | sha256sum --check
           chmod +x "$scanner"
-          "$scanner" scan source --lockfile android/app/gradle.lockfile
+          "$scanner" scan source --lockfile android/app/gradle.lockfile --lockfile server/bun.lock

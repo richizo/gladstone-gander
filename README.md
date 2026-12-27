@@ -18,7 +18,7 @@ App Android que lê os avisos de compra dos apps que você escolher e, no fim do
 os grava em uma planilha. Uso pessoal, instalado por APK.
 
 > **Estado:** o app captura, lista, exporta amostras e já lê avisos de três bancos. Ainda **não envia
-> nenhum dado dos avisos**. O próximo passo é o servidor. Veja o [roteiro](#roteiro).
+> nenhum dado dos avisos**. O servidor está em construção. Veja o [roteiro](#roteiro).
 
 ## Como funciona
 
@@ -129,6 +129,18 @@ android/app/src/main/kotlin/io/github/richizo/gander/
 
 O build debug permite capturas de tela. Use-o só com dados fictícios.
 
+### Servidor
+
+Em `server/`, com [Bun](https://bun.sh). Ainda não está publicado: os testes e a demonstração usam um
+Postgres em memória e eventos inventados.
+
+```bash
+cd server
+bun install
+bun test
+bun run demo
+```
+
 ## Publicar uma versão
 
 1. Em `android/app/build.gradle.kts`, aumente `versionName` (major.minor.patch) e `versionCode`.
@@ -145,7 +157,7 @@ atestado de origem. A chave de assinatura fica nos secrets do environment `andro
 |---|---|---|
 | 1 | Capturar, listar e exportar avisos | ✅ pronto |
 | 2 | Leitura por banco (tabela abaixo) | 🟡 em andamento |
-| 3 | Servidor (Cloudflare Worker + Postgres na Neon): recebe os campos já lidos, aplica as regras de lançamento e só registra o que lançaria | ⏭️ próximo |
+| 3 | Servidor (Cloudflare Worker + Postgres na Neon): recebe os campos já lidos, aplica as regras de lançamento e só registra o que lançaria | 🟡 regras prontas, falta publicar |
 | 4 | Gravação na planilha | ⬜ |
 | 5 | App: configurar para onde enviar o JSON | ⬜ |
 | 6 | Conferência contra as faturas | ⬜ |
