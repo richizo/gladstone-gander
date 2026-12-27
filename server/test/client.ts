@@ -8,6 +8,8 @@ export function deviceKeys() {
   return { publicKey: base64(publicKey.export({ type: "spki", format: "der" })), privateKey };
 }
 
+export const tokenHash = (token: string) => new Bun.CryptoHasher("sha256").update(token).digest("hex");
+
 export async function serverKeys() {
   const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
   return pair as CryptoKeyPair;

@@ -10,8 +10,8 @@ const status = { inserted: 201, same: 200, conflict: 409 } as const;
 
 export type Device = {
   id: string;
-  /** Só grava. */
-  token: string;
+  /** SHA-256 em hexadecimal do token, que só o aparelho conhece e que só grava. */
+  tokenHash: string;
   /** Chave pública P-256 (SPKI em base64); a privada não sai do Android Keystore. */
   publicKey: string;
 };
@@ -31,10 +31,13 @@ type Options = {
 type Outcome = { response: Response; reason?: string; who?: string };
 const refuse = (code: number, reason: string, who?: string): Outcome => ({ response: new Response(null, { status: code }), reason, who });
 
-async function find<T extends { token: string }>(items: T[], header: string | null) {
+const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+const hashToken = async (token: string) => hex(await sha256(new TextEncoder().encode(token)));
+
+async function find<T>(items: T[], header: string | null, matches: (item: T, token: string) => Promise<boolean>) {
   const given = header?.startsWith("Bearer ") ? header.slice(7) : "";
   let found: T | undefined;
-  for (const item of items) if (await sameSecret(given, item.token)) found = item;
+  for (const item of items) if (given && (await matches(item, given))) found = item;
   return found;
 }
 
@@ -49,23 +52,25 @@ async function readLimited(request: Request) {
   return new Uint8Array(await new Blob(chunks as BlobPart[]).arrayBuffer());
 }
 
-// falha na partida em vez de recusar tudo em silêncio depois
-function validate(devices: Device[], readers: Reader[]) {
+/** Falha na partida em vez de recusar tudo em silêncio depois; o cadastro usa antes de publicar. */
+export async function checkAccess(devices: Device[], readers: Reader[]) {
   const all = [...devices, ...readers];
-  if (all.some((item) => item.token.length < 32)) throw new Error("token com menos de 32 caracteres");
-  if (new Set(all.map((item) => item.token)).size !== all.length) throw new Error("token repetido");
+  if (readers.some((item) => item.token.length < 32)) throw new Error("token com menos de 32 caracteres");
+  if (devices.some((item) => !/^[0-9a-f]{64}$/.test(item.tokenHash ?? ""))) throw new Error("hash de token inválido");
   if (new Set(all.map((item) => item.id)).size !== all.length) throw new Error("id repetido");
+  const hashes = [...devices.map((device) => device.tokenHash), ...(await Promise.all(readers.map((reader) => hashToken(reader.token))))];
+  if (new Set(hashes).size !== hashes.length) throw new Error("token repetido");
 }
 
 export async function createApp({ store, devices, readers, decryptionKeys = [], log }: Options) {
-  validate(devices, readers);
+  await checkAccess(devices, readers);
   const phones = await Promise.all(devices.map(async (device) => ({ ...device, key: await importPublicKey(device.publicKey) })));
 
   async function checkSignature(request: Request, body: Uint8Array, key: CryptoKey) {
     const timestamp = request.headers.get("x-gander-timestamp") ?? "";
     if (!/^\d{13}$/.test(timestamp) || Math.abs(Date.now() - Number(timestamp)) > MAX_SKEW_MS) return "relogio";
     const { host, pathname } = new URL(request.url);
-    const hash = Array.from(await sha256(body as BufferSource), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const hash = hex(await sha256(body as BufferSource));
     // o host impede que um envio capturado valha em outro servidor
     const message = ["gander-v1", request.method, host, pathname, timestamp, request.headers.get("x-gander-encryption") ?? "", hash].join("\n");
     return (await verifySignature(key, request.headers.get("x-gander-signature") ?? "", message)) ? null : "assinatura";
@@ -85,7 +90,7 @@ export async function createApp({ store, devices, readers, decryptionKeys = [], 
   }
 
   async function read(request: Request, month: string | undefined): Promise<Outcome> {
-    const reader = await find(readers, request.headers.get("authorization"));
+    const reader = await find(readers, request.headers.get("authorization"), (item, token) => sameSecret(token, item.token));
     if (!reader) return refuse(401, "token");
     const events = await (month ? store.month(month) : store.latest());
     const unreadable = events.filter((e) => e.unreadable).map((e) => e.id);
@@ -118,7 +123,7 @@ export async function createApp({ store, devices, readers, decryptionKeys = [], 
     const path = /^\/entries(?:\/(20\d\d-(?:0[1-9]|1[0-2])))?$/.exec(pathname);
     if (request.method === "GET" && path) return read(request, path[1]);
 
-    const phone = await find(phones, request.headers.get("authorization"));
+    const phone = await find(phones, request.headers.get("authorization"), async (item, token) => sameSecret(await hashToken(token), item.tokenHash));
     if (!phone) return refuse(401, "token");
     if (request.method !== "POST" || pathname !== "/events") return refuse(404, "rota", phone.id);
     const body = await readLimited(request);

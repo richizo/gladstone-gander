@@ -1,9 +1,10 @@
 // Prepara o banco e gera os segredos. Não imprime nenhum valor.
 // Uso: bun run setup <arquivo com o endereço de dono do banco> [--trocar-senhas]
 import { neon } from "@neondatabase/serverless";
-import { chmod, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { save } from "./files.ts";
 import { provision } from "./src/provision.ts";
 import { buildSecrets, ownerUrl, type Secrets } from "./src/secrets.ts";
 import type { Query } from "./src/store.ts";
@@ -19,13 +20,6 @@ async function main() {
   const target = join(folder, "server-secrets.json");
   await mkdir(folder, { recursive: true, mode: 0o700 });
   await chmod(folder, 0o700);
-
-  // arquivo novo e troca de nome: cair no meio não trunca a única cópia das chaves
-  const save = async (path: string, content: string) => {
-    await rm(`${path}.novo`, { force: true });
-    await writeFile(`${path}.novo`, content, { flag: "wx", mode: 0o600 });
-    await rename(`${path}.novo`, path);
-  };
 
   const sql = neon(owner.toString());
   const query: Query = async (text, params) => (await sql.query(text, params)) as Record<string, unknown>[];

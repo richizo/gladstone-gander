@@ -14,11 +14,13 @@
 
 Site: <https://richizo.github.io/gladstone-gander/>
 
-App Android que lê os avisos de compra dos apps que você escolher e, no fim do projeto,
-os grava em uma planilha. Uso pessoal, instalado por APK.
+App Android que lê os avisos de compra dos apps que você escolher. Funciona sozinho; quem quiser poderá
+ligá-lo a um [servidor próprio](#servidor-opcional), que no fim do projeto grava as compras em uma planilha.
+Uso pessoal, instalado por APK.
 
 > **Estado:** o app captura, lista, exporta amostras e já lê avisos de três bancos. Ainda **não envia
-> nenhum dado dos avisos**. O servidor já recebe eventos; falta o app enviar. Veja o [roteiro](#roteiro).
+> nenhum dado dos avisos**: o envio ao servidor está em desenvolvimento e virá desligado. Veja o
+> [roteiro](#roteiro).
 
 ## Como funciona
 
@@ -107,36 +109,27 @@ O arquivo é um JSON com uma lista de avisos:
 ]
 ```
 
-## Dúvidas, erros e sugestões
+## Servidor (opcional)
 
-Abra uma [issue](https://github.com/richizo/gladstone-gander/issues). Para mudar o código,
-veja [CONTRIBUTING.md](CONTRIBUTING.md).
+**Você não precisa de servidor para usar o app.** Capturar, listar e exportar avisos funciona só no
+celular. O servidor é para quem quer que as compras saiam do aparelho, para aplicar as regras de lançamento
+e, mais adiante, preencher a planilha.
 
-## Desenvolvimento
+| | Só o app (hoje) | App + servidor (em desenvolvimento) |
+|---|---|---|
+| Captura, lista e exportação | ✅ | ✅ |
+| Dados dos avisos saem do celular | não | os campos lidos (tipo, banco, valor, nome, parcelas, data) e a identificação do envio |
+| O que você precisa | o APK | o APK e um servidor seu |
 
-```bash
-cd android
-./gradlew :app:testDebugUnitTest :app:lintDebug
-```
+O servidor deste repositório roda no plano gratuito da Cloudflare e da Neon. O app não ficará preso a ele:
+você informará o endereço, e o formato esperado está em [`server/src/event.ts`](server/src/event.ts).
 
-```text
-android/app/src/main/kotlin/io/github/richizo/gander/
-├─ capture/   serviço de notificações e filtro
-├─ data/      Room e preferências
-├─ export/    mascaramento e JSON
-└─ ui/        telas em Compose
-```
-
-O build debug permite capturas de tela. Use-o só com dados fictícios.
-
-### Servidor
-
-Em `server/`, com [Bun](https://bun.sh). Os testes e a demonstração usam um Postgres em memória e eventos
-inventados.
+O código fica em `server/` e usa [Bun](https://bun.sh). Os testes e a demonstração usam um Postgres em
+memória e eventos inventados.
 
 ```bash
 cd server
-bun install
+bun install --frozen-lockfile
 bun test
 bun run demo
 ```
@@ -182,12 +175,46 @@ Guarde uma cópia do arquivo de segredos em um cofre cifrado, fora da máquina: 
 chave dos nomes eles se perdem. Rodar o `setup` de novo mantém tudo; com `--trocar-senhas`, reenvie os
 segredos em seguida.
 
-`DEVICES` começa vazio: nenhum envio é aceito até cadastrar o aparelho (`id`, `token` e chave pública).
-Para revogar, tire o aparelho da lista e reenvie os segredos.
+Nenhum envio é aceito até cadastrar o celular. O aplicativo mostrará (ainda em desenvolvimento)
+um código de cadastro, que não é
+secreto (leva a chave pública e o resumo do token), e uma conferência, que deve ser igual à que o comando
+mostra antes de pedir confirmação. Publique a versão atual antes do primeiro cadastro (`bun run deploy`):
+o Worker antigo não entende a lista nova. Em `server/`, com o `wrangler login` feito:
+
+```bash
+bun run cadastrar <código>
+bun run cadastrar --listar
+bun run cadastrar --remover <id>   # revoga o acesso do aparelho
+```
+
+O arquivo de segredos é a origem da lista: atualize a cópia do cofre depois de cadastrar ou remover, ou uma
+cópia antiga pode devolver o acesso a um aparelho removido.
 
 A leitura usa o token de `READERS`: `GET /entries/2027-03` traz o mês, e `GET /entries`, os últimos 200
 eventos. No banco, valor, banco e data ficam legíveis; só o nome é cifrado. O histórico de restauração da
 Neon pode guardar por um tempo o que a limpeza apagou.
+
+## Dúvidas, erros e sugestões
+
+Abra uma [issue](https://github.com/richizo/gladstone-gander/issues). Para mudar o código,
+veja [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Desenvolvimento
+
+```bash
+cd android
+./gradlew :app:testDebugUnitTest :app:lintDebug
+```
+
+```text
+android/app/src/main/kotlin/io/github/richizo/gander/
+├─ capture/   serviço de notificações e filtro
+├─ data/      Room e preferências
+├─ export/    mascaramento e JSON
+└─ ui/        telas em Compose
+```
+
+O build debug permite capturas de tela. Use-o só com dados fictícios.
 
 ## Publicar uma versão
 
@@ -207,7 +234,7 @@ atestado de origem. A chave de assinatura fica nos secrets do environment `andro
 | 2 | Leitura por banco (tabela abaixo) | 🟡 em andamento |
 | 3 | Servidor (Cloudflare Worker + Postgres na Neon): recebe os campos já lidos, aplica as regras de lançamento e só registra o que lançaria | ✅ no ar |
 | 4 | Gravação na planilha | ⬜ |
-| 5 | App: configurar para onde enviar o JSON | ⬜ |
+| 5 | App: enviar ao servidor que você configurar (opcional) | 🟡 em andamento |
 | 6 | Conferência contra as faturas | ⬜ |
 
 Também está nos planos criar regras de leitura tocando nas palavras de um aviso.

@@ -4,7 +4,7 @@ import { createApp } from "./src/app.ts";
 import type { BankEvent } from "./src/event.ts";
 import { nameCipher } from "./src/security.ts";
 import { createStore } from "./src/store.ts";
-import { deviceKeys, signedRequest } from "./test/client.ts";
+import { deviceKeys, signedRequest, tokenHash } from "./test/client.ts";
 
 const db = new PGlite();
 await db.exec(await Bun.file(new URL("./src/schema.sql", import.meta.url)).text());
@@ -14,7 +14,7 @@ const phone = deviceKeys();
 const cipher = await nameCipher([btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))]);
 const app = await createApp({
   store: createStore(async (text, params) => (await db.query(text, params)).rows as Record<string, unknown>[], cipher),
-  devices: [{ id: "celular", token, publicKey: phone.publicKey }],
+  devices: [{ id: "celular", tokenHash: tokenHash(token), publicKey: phone.publicKey }],
   readers: [{ id: "leitor", token: reader }],
   log: console.log,
 });

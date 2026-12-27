@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { provision } from "../src/provision.ts";
 import type { Query } from "../src/store.ts";
 import { createWorker, type Env } from "../src/worker.ts";
-import { deviceKeys, signedRequest } from "./client.ts";
+import { deviceKeys, signedRequest, tokenHash } from "./client.ts";
 import { card } from "./fixtures.ts";
 
 const db = new PGlite();
@@ -39,7 +39,7 @@ beforeEach(async () => {
   env = {
     DATABASE_URL: "url-do-app",
     CLEANUP_DATABASE_URL: "url-da-limpeza",
-    DEVICES: JSON.stringify([{ id: "celular", token, publicKey: phone.publicKey }]),
+    DEVICES: JSON.stringify([{ id: "celular", tokenHash: tokenHash(token), publicKey: phone.publicKey }]),
     READERS: JSON.stringify([{ id: "leitor", token: reader }]),
     NAME_KEYS: Buffer.alloc(32, 7).toString("base64"),
     RATE_LIMITER: { limit: async () => ({ success: allowed }) },

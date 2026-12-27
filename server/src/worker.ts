@@ -7,7 +7,7 @@ import { createStore, type Query } from "./store.ts";
 export type Env = {
   DATABASE_URL: string;
   CLEANUP_DATABASE_URL: string;
-  /** JSON: [{ id, token, publicKey }] */
+  /** JSON: [{ id, tokenHash, publicKey }] */
   DEVICES: string;
   /** JSON: [{ id, token }] */
   READERS: string;

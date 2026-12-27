@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { createApp } from "../src/app.ts";
 import { nameCipher } from "../src/security.ts";
 import { createStore, type Query } from "../src/store.ts";
-import { deviceKeys, encrypt, serverKeys, signedRequest, type Signing } from "./client.ts";
+import { deviceKeys, encrypt, serverKeys, signedRequest, type Signing, tokenHash } from "./client.ts";
 import { card, uid } from "./fixtures.ts";
 
 const token = "token-de-teste-0123456789abcdef0123";
@@ -20,7 +20,7 @@ const schema = await Bun.file(new URL("../src/schema.sql", import.meta.url)).tex
 const key = (byte: number) => Buffer.alloc(32, byte).toString("base64");
 const cipher = await nameCipher([key(7)]);
 const viewer = { id: "leitor", token: reader };
-const device = { id: "celular", token, publicKey: phone.publicKey };
+const device = { id: "celular", tokenHash: tokenHash(token), publicKey: phone.publicKey };
 
 beforeEach(async () => {
   await db.query("drop table if exists events");
@@ -46,6 +46,10 @@ describe("acesso", () => {
     expect((await post(card(), { token: "" })).status).toBe(401);
     expect((await app(new Request("https://gander.test/entries"))).status).toBe(401);
     expect(await list()).toEqual([]);
+  });
+
+  test("o resumo do código de cadastro não serve de token", async () => {
+    expect((await post(card(), { token: tokenHash(token) })).status).toBe(401);
   });
 
   test("o token do aparelho não lê e o de leitura não grava", async () => {
@@ -78,7 +82,7 @@ describe("acesso", () => {
   test("sem token configurado tudo é recusado", async () => {
     const store = createStore(query, cipher);
     const start = (over: object) => createApp({ store, devices: [device], readers: [viewer], log: () => {}, ...over });
-    await expect(start({ devices: [{ ...device, token: "" }] })).rejects.toThrow();
+    await expect(start({ devices: [{ ...device, tokenHash: "" }] })).rejects.toThrow();
     await expect(start({ readers: [{ id: "leitor", token: "curto" }] })).rejects.toThrow();
     await expect(start({ readers: [{ id: "leitor", token }] })).rejects.toThrow();
     await expect(start({ devices: [{ ...device, publicKey: "AAAA" }] })).rejects.toThrow();
