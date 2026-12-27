@@ -141,6 +141,17 @@ bun test
 bun run demo
 ```
 
+Proteções já implementadas no servidor. O lado do app, inclusive a chave no Keystore, vem com o envio:
+
+- Só HTTPS.
+- Cada aparelho tem um token e assina o envio; o servidor confere com a chave pública dele.
+- Quem grava não lê: a leitura usa outro token.
+- Nomes cifrados no banco (AES-GCM), presos aos demais campos da linha.
+- Conteúdo cifrado além do HTTPS, opcional.
+
+Falta antes de publicar: a entrada do Worker, a ligação com o Postgres, o limite de requisições e o
+prazo para apagar os eventos.
+
 ## Publicar uma versão
 
 1. Em `android/app/build.gradle.kts`, aumente `versionName` (major.minor.patch) e `versionCode`.

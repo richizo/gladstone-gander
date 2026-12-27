@@ -55,7 +55,7 @@ export function parseEvent(input: unknown): BankEvent | null {
   if (typeof counterparty !== "string" || counterparty.length > 80) return null;
   if (!isLocalTime(at)) return null;
   return {
-    id,
+    id: id.toLowerCase(),
     kind,
     bank: bank as BankEvent["bank"],
     amountCents,

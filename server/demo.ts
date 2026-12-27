@@ -1,20 +1,29 @@
-// Envia eventos inventados e mostra o que o servidor lançaria.
+// Envia eventos inventados, assinados como o app fará, e mostra o que o servidor lançaria.
 import { PGlite } from "@electric-sql/pglite";
 import { createApp } from "./src/app.ts";
 import type { BankEvent } from "./src/event.ts";
+import { nameCipher } from "./src/security.ts";
 import { createStore } from "./src/store.ts";
+import { deviceKeys, signedRequest } from "./test/client.ts";
 
 const db = new PGlite();
+await db.exec(await Bun.file(new URL("./src/schema.sql", import.meta.url)).text());
 const token = crypto.randomUUID() + crypto.randomUUID();
 const reader = crypto.randomUUID() + crypto.randomUUID();
-const app = createApp({
-  store: await createStore(async (text, params) => (await db.query(text, params)).rows as Record<string, unknown>[]),
-  writeTokens: [token],
-  readTokens: [reader],
+const phone = deviceKeys();
+const cipher = await nameCipher([btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))]);
+const app = await createApp({
+  store: createStore(async (text, params) => (await db.query(text, params)).rows as Record<string, unknown>[], cipher),
+  devices: [{ id: "celular", token, publicKey: phone.publicKey }],
+  readers: [{ id: "leitor", token: reader }],
   log: console.log,
 });
 const call = (path: string, body?: BankEvent) =>
-  app(new Request(`http://local${path}`, { method: body ? "POST" : "GET", headers: { authorization: `Bearer ${body ? token : reader}` }, body: body && JSON.stringify(body) }));
+  app(
+    body
+      ? signedRequest(JSON.stringify(body), { token, privateKey: phone.privateKey })
+      : new Request(`https://gander.test${path}`, { headers: { authorization: `Bearer ${reader}` } }),
+  );
 
 const event = (id: string, kind: BankEvent["kind"], bank: BankEvent["bank"], amountCents: number, counterparty: string, at: string, installments = 1): BankEvent => ({ id: `00000000-0000-4000-8000-${id.padStart(12, "0")}`, kind, bank, amountCents, counterparty, at, installments });
 

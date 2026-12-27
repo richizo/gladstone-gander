@@ -103,6 +103,27 @@ describe("Pix", () => {
   });
 });
 
+describe("registro ilegível", () => {
+  const bad = (event: ReturnType<typeof card>) => ({ ...event, unreadable: true });
+  const credit = () => card({ amountCents: 10340, counterparty: "PIX Sobrenome", at: "2027-03-10T15:00" });
+  const sent = () => pix({ amountCents: 10000, at: "2027-03-10T15:01" });
+
+  test.each([0, -1, 2_147_483_647])("com %i parcelas vira uma linha só", (installments) => {
+    const list = entries([bad(card({ installments }))]);
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ installment: "1/1", launch: false });
+  });
+
+  test.each([
+    ["o Pix", [credit(), bad(sent())]],
+    ["a cobrança", [bad(credit()), sent()]],
+  ])("não é juntado quando %s está ilegível, e o vizinho é sinalizado", (_, events) => {
+    const list = entries(events);
+    expect(list).toHaveLength(2);
+    expect(list.filter((e) => e.launch)[0]?.reasons).toContain("há registro ilegível por perto");
+  });
+});
+
 describe("aviso repetido", () => {
   test("mesmo banco e valor em menos de 5 minutos: os dois ficam, o segundo para revisar", () => {
     const list = entries([card({ id: uid(903) }), card({ id: uid(904), at: "2027-03-10T10:04" })]);
