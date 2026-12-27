@@ -17,8 +17,8 @@ Site: <https://richizo.github.io/gladstone-gander/>
 App Android que lê os avisos de compra dos apps que você escolher e, no fim do projeto,
 os grava em uma planilha. Uso pessoal, instalado por APK.
 
-> **Estado:** fase 1. O app captura, lista e exporta amostras. Ainda **não envia nenhum dado dos avisos**
-> e está em teste no primeiro aparelho.
+> **Estado:** o app captura, lista, exporta amostras e já lê avisos de três bancos. Ainda **não envia
+> nenhum dado dos avisos**. O próximo passo é o servidor. Veja o [roteiro](#roteiro).
 
 ## Como funciona
 
@@ -139,13 +139,32 @@ O build debug permite capturas de tela. Use-o só com dados fictícios.
 O workflow só roda na `main` protegida, confere o certificado e o `versionCode`, e anexa o
 atestado de origem. A chave de assinatura fica nos secrets do environment `android-release`.
 
-## Próximas fases
+## Roteiro
 
-1. ~~Capturar e exportar~~
-2. Regras por banco, criadas tocando nas palavras de um aviso
-3. Envio em JSON para um servidor configurável
-4. Gravação na planilha
-5. Conferência contra as faturas
+| Fase | O quê | Situação |
+|---|---|---|
+| 1 | Capturar, listar e exportar avisos | ✅ pronto |
+| 2 | Leitura por banco (tabela abaixo) | 🟡 em andamento |
+| 3 | Servidor (Cloudflare Worker + Postgres na Neon): recebe os campos já lidos, aplica as regras de lançamento e só registra o que lançaria | ⏭️ próximo |
+| 4 | Gravação na planilha | ⬜ |
+| 5 | App: configurar para onde enviar o JSON | ⬜ |
+| 6 | Conferência contra as faturas | ⬜ |
+
+Também está nos planos criar regras de leitura tocando nas palavras de um aviso.
+
+### Bancos
+
+| Origem | Avisos lidos | Testado no celular |
+|---|---|---|
+| Itaú | compra à vista, compra parcelada, Pix enviado | ✅ |
+| PAN | Pix enviado | ⬜ falta confirmar |
+| Neon | Pix enviado (o aviso não diz quem recebeu) | ⬜ falta confirmar |
+| C6 | — | falta amostra |
+| PicPay | — | falta amostra |
+| Google Wallet | — | falta amostra |
+
+Compra no cartão do PAN e do Neon também depende de amostra. Se quiser ajudar, veja
+[Exportar amostras](#exportar-amostras) e use só dados fictícios.
 
 ## Limitações conhecidas
 
