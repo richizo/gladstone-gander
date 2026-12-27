@@ -1,7 +1,7 @@
 import type { BankEvent } from "./event.ts";
 import type { StoredEvent } from "./store.ts";
 
-const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"] as const;
+export const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"] as const;
 const SHEET_YEAR = 2027;
 
 export type Entry = {

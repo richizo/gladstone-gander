@@ -65,7 +65,7 @@ describe("acesso", () => {
       '{"status":401,"reason":"token"}',
     ]);
     const broken = await createApp({
-      store: { insert: async () => { throw new Error("valor Nome Secreto"); }, near: async () => [], all: async () => [] },
+      store: { insert: async () => { throw new Error("valor Nome Secreto"); }, near: async () => [], latest: async () => [], month: async () => [] },
       devices: [device],
       readers: [],
       log: (line) => logs.push(line),
@@ -310,5 +310,43 @@ describe("trilha e rigor", () => {
     }
     request.headers.set("x-gander-signature", Buffer.concat([der, Buffer.from([0])]).toString("base64"));
     expect((await app(request)).status).toBe(401);
+  });
+});
+
+describe("leitura por mês", () => {
+  const month = async (path: string) => (await (await get(path)).json()) as any[];
+
+  test("traz só os lançamentos do mês pedido, inclusive parcelas antigas", async () => {
+    await post(card({ counterparty: "PARCELADA", amountCents: 1200, installments: 12, at: "2027-01-10T10:00" }));
+    await post(card({ counterparty: "ABRIL", at: "2027-03-10T10:00" }));
+    await post(card({ counterparty: "MAIO", at: "2027-04-10T10:00" }));
+    expect((await month("/entries/2027-04")).map((e) => e.description).sort()).toEqual(["ABRIL", "PARCELADA"]);
+    expect((await month("/entries/2028-01")).map((e) => e.description)).toEqual(["PARCELADA"]);
+  });
+
+  test("o Pix no crédito não se separa na virada do mês", async () => {
+    await post(card({ kind: "pix_sent", counterparty: "Nome", amountCents: 10000, at: "2027-01-31T23:58" }));
+    await post(card({ counterparty: "PIX Sobrenome", amountCents: 10340, at: "2027-02-01T00:01" }));
+    expect(await month("/entries/2027-01")).toEqual([]);
+  });
+
+  test("o Pix no crédito continua junto numa parcela distante", async () => {
+    await post(card({ counterparty: "PIX Sobrenome", amountCents: 10340, installments: 12, at: "2027-01-10T15:00" }));
+    await post(card({ kind: "pix_sent", counterparty: "Nome", amountCents: 10000, at: "2027-01-10T15:01" }));
+    const rows = await month("/entries/2027-12");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].eventIds).toHaveLength(2);
+  });
+
+  test.each(["/entries/2027-13", "/entries/abc", "/entries/2027-04/x"])("caminho inválido: %s", async (path) => {
+    expect((await get(path)).status).toBe(401);
+  });
+
+  test("sem mês, lê só os eventos mais recentes", async () => {
+    for (let i = 0; i < 205; i++) await query(
+      "insert into events (id, device, kind, bank, amount_cents, counterparty, installments, at) values ($1,'c','card_purchase','Pan',1,'x',1,'2027-01-01T00:00')",
+      [uid(7000 + i)],
+    );
+    expect(await list()).toHaveLength(200);
   });
 });

@@ -1,0 +1,90 @@
+import { neon } from "@neondatabase/serverless";
+import { createApp } from "./app.ts";
+import { purge, retentionMonths } from "./retention.ts";
+import { nameCipher } from "./security.ts";
+import { createStore, type Query } from "./store.ts";
+
+export type Env = {
+  DATABASE_URL: string;
+  CLEANUP_DATABASE_URL: string;
+  /** JSON: [{ id, token, publicKey }] */
+  DEVICES: string;
+  /** JSON: [{ id, token }] */
+  READERS: string;
+  /** Base64 separados por vírgula; a primeira cifra. */
+  NAME_KEYS: string;
+  /** PKCS8 em base64 separados por vírgula; vazio desliga a cifra do corpo. */
+  DECRYPTION_KEYS?: string;
+  RETENTION_MONTHS?: string;
+  RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
+};
+
+// uma conexão IPv6 costuma ter um /64 inteiro para si: contar por endereço não limitaria nada
+function limitKey(ip: string) {
+  if (!ip.includes(":")) return ip;
+  const [head = "", tail] = ip.split("::");
+  const before = head.split(":").filter(Boolean);
+  const after = tail?.split(":").filter(Boolean) ?? [];
+  const groups = tail === undefined ? before : [...before, ...Array(8 - before.length - after.length).fill("0"), ...after];
+  return groups.slice(0, 4).join(":");
+}
+
+const list = (value: string | undefined) => (value ?? "").split(",").filter(Boolean);
+
+const privateKey = (pkcs8: string) =>
+  crypto.subtle.importKey(
+    "pkcs8",
+    Uint8Array.from(atob(pkcs8), (c) => c.charCodeAt(0)),
+    { name: "ECDH", namedCurve: "P-256" },
+    false,
+    ["deriveBits"],
+  );
+
+export function createWorker(connect: (url: string) => Query, log: (line: string) => void) {
+  let app: ReturnType<typeof createApp> | undefined;
+
+  const build = async (env: Env) =>
+    createApp({
+      store: createStore(connect(env.DATABASE_URL), await nameCipher(list(env.NAME_KEYS))),
+      devices: JSON.parse(env.DEVICES),
+      readers: JSON.parse(env.READERS),
+      decryptionKeys: await Promise.all(list(env.DECRYPTION_KEYS).map(privateKey)),
+      log,
+    });
+
+  return {
+    async fetch(request: Request, env: Env): Promise<Response> {
+      try {
+        // antes de qualquer trabalho: token errado também gasta cota
+        const { success } = await env.RATE_LIMITER.limit({ key: limitKey(request.headers.get("cf-connecting-ip") ?? "") });
+        if (!success) {
+          log(JSON.stringify({ status: 429, reason: "limite" }));
+          return new Response(null, { status: 429 });
+        }
+        app ??= build(env);
+        return await (await app)(request);
+      } catch (error) {
+        app = undefined;
+        // só o tipo: a mensagem pode repetir um segredo mal formado
+        log(JSON.stringify({ status: 500, reason: "configuracao", error: error instanceof Error ? error.name : typeof error }));
+        return new Response(null, { status: 500 });
+      }
+    },
+
+    async scheduled(_event: unknown, env: Env) {
+      try {
+        const months = retentionMonths(env.RETENTION_MONTHS);
+        const deleted = await purge(connect(env.CLEANUP_DATABASE_URL), months);
+        log(JSON.stringify({ purge: deleted, months }));
+      } catch (error) {
+        log(JSON.stringify({ purge: "falhou", error: error instanceof Error ? error.name : typeof error }));
+        throw new Error("limpeza falhou");
+      }
+    },
+  };
+}
+
+export default createWorker((url) => {
+  const sql = neon(url);
+  return async (text, params) => (await sql.query(text, params)) as Record<string, unknown>[];
+}, console.log);

@@ -1,5 +1,5 @@
 import { parseEvent, type BankEvent } from "./event.ts";
-import { entries } from "./rules.ts";
+import { entries, months } from "./rules.ts";
 import { decryptBody, importPublicKey, sameSecret, sha256, verifySignature } from "./security.ts";
 import type { Store } from "./store.ts";
 
@@ -84,13 +84,15 @@ export async function createApp({ store, devices, readers, decryptionKeys = [], 
     throw new Error("cifra não aceita");
   }
 
-  async function read(request: Request): Promise<Outcome> {
+  async function read(request: Request, month: string | undefined): Promise<Outcome> {
     const reader = await find(readers, request.headers.get("authorization"));
     if (!reader) return refuse(401, "token");
-    const events = await store.all();
+    const events = await (month ? store.month(month) : store.latest());
     const unreadable = events.filter((e) => e.unreadable).map((e) => e.id);
     log(JSON.stringify({ read: "entries", who: reader.id, ...(unreadable.length && { unreadable }) }));
-    return { response: Response.json(entries(events), { headers: { "cache-control": "no-store" } }) };
+    const made = entries(events);
+    const wanted = month ? made.filter((e) => `${e.year}-${String(months.indexOf(e.month) + 1).padStart(2, "0")}` === month) : made;
+    return { response: Response.json(wanted, { headers: { "cache-control": "no-store" } }) };
   }
 
   // o log não leva nome nem valor: esses ficam só no banco
@@ -113,7 +115,8 @@ export async function createApp({ store, devices, readers, decryptionKeys = [], 
     if (protocol !== "https:") return refuse(400, "https");
     // a assinatura não cobre parâmetros
     if (search) return refuse(400, "rota");
-    if (request.method === "GET" && pathname === "/entries") return read(request);
+    const path = /^\/entries(?:\/(20\d\d-(?:0[1-9]|1[0-2])))?$/.exec(pathname);
+    if (request.method === "GET" && path) return read(request, path[1]);
 
     const phone = await find(phones, request.headers.get("authorization"));
     if (!phone) return refuse(401, "token");

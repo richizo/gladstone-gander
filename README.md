@@ -152,8 +152,40 @@ Proteções já implementadas no servidor. O lado do app, inclusive a chave no K
 A limpeza apaga o evento 13 meses depois da compra (ou da última parcela); o prazo muda com
 `RETENTION_MONTHS`, de 1 a 120. Ela só passa a rodar quando for agendada, na publicação.
 
-Falta antes de publicar: a entrada do Worker, a ligação com o Postgres, o limite de requisições e o
-agendamento dessa limpeza.
+O servidor ainda não foi publicado. Para publicar o seu (Cloudflare Workers e Postgres na Neon, ambos
+com plano gratuito):
+
+1. Na Neon, crie o projeto e guarde o endereço de conexão do dono em um arquivo que só você leia
+   (`chmod 600`), fora do repositório.
+2. Prepare o banco. O comando cria a tabela e dois usuários de privilégio mínimo, e grava os segredos em
+   `~/.config/gladstone-gander/server-secrets.json`:
+
+   ```bash
+   cd server
+   bun install --frozen-lockfile
+   bun run setup caminho/do/arquivo
+   ```
+
+3. Publique e envie os segredos (entre um e outro o Worker responde 500):
+
+   ```bash
+   bunx wrangler login
+   bun run deploy
+   bunx wrangler secret bulk ~/.config/gladstone-gander/server-secrets.json
+   ```
+
+4. Troque a senha do dono na Neon (o Worker usa outros usuários) e apague o arquivo do passo 1.
+
+Guarde uma cópia do arquivo de segredos em um cofre cifrado, fora da máquina: ele abre o banco, e sem a
+chave dos nomes eles se perdem. Rodar o `setup` de novo mantém tudo; com `--trocar-senhas`, reenvie os
+segredos em seguida.
+
+`DEVICES` começa vazio: nenhum envio é aceito até cadastrar o aparelho (`id`, `token` e chave pública).
+Para revogar, tire o aparelho da lista e reenvie os segredos.
+
+A leitura usa o token de `READERS`: `GET /entries/2027-03` traz o mês, e `GET /entries`, os últimos 200
+eventos. No banco, valor, banco e data ficam legíveis; só o nome é cifrado. O histórico de restauração da
+Neon pode guardar por um tempo o que a limpeza apagou.
 
 ## Publicar uma versão
 

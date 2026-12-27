@@ -20,6 +20,7 @@ secrets/
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+*secrets*.json
 *service-account*.json
 *credentials*.json
 *.pem
@@ -41,5 +42,6 @@ build/
 # Worker
 node_modules/
 .wrangler/
+server/dist/
 dist/
 .bitrise.secrets.yml
