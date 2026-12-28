@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { parseEvent } from "../src/event.ts";
 import { entries } from "../src/rules.ts";
-import { card, pix, uid } from "./fixtures.ts";
+import { card, pix, uid, wallet } from "./fixtures.ts";
 
 const months = (list: ReturnType<typeof entries>) => list.map((e) => `${e.month}/${e.year}`);
 
@@ -130,5 +131,76 @@ describe("aviso repetido", () => {
     expect(list).toHaveLength(2);
     expect(list[0]?.reasons).not.toContain("possível aviso repetido");
     expect(list[1]?.reasons).toContain("possível aviso repetido");
+  });
+});
+
+describe("Wallet e app do banco", () => {
+  const bank = (over = {}) => card({ bank: "Pan", counterparty: "MERCADO SA", ...over });
+
+  test("viram uma linha só, com os dados do banco, em qualquer ordem", () => {
+    const fromBank = bank({ installments: 2 });
+    const fromWallet = wallet({ at: "2027-03-10T10:05" });
+    for (const list of [[fromBank, fromWallet], [fromWallet, fromBank]]) {
+      const result = entries(list);
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({ card: "Pan", description: "MERCADO SA", installment: "1/2" });
+      expect(result[0]?.eventIds).toEqual([fromBank.id, fromWallet.id]);
+      expect(result[0]?.reasons).toContain("juntou Wallet e app do banco");
+    }
+  });
+
+  test("usa o nome do Wallet quando o banco não diz", () => {
+    expect(entries([bank({ counterparty: "" }), wallet()])[0]?.description).toBe("MERCADO");
+  });
+
+  test("só o Wallet vira compra no cartão e pede conferir as parcelas", () => {
+    const [entry] = entries([wallet()]);
+    expect(entry).toMatchObject({ card: "Pan", month: "Abr", description: "MERCADO", installment: "1/1", launch: true });
+    expect(entry?.reasons).toContain("só o aviso do Wallet: conferir parcelas");
+  });
+
+  test.each([
+    ["outro banco", { bank: "Itaú" as const }],
+    ["outro valor", { amountCents: 5001 }],
+    ["mais de 5 minutos", { at: "2027-03-10T10:06" }],
+  ])("não junta: %s", (_, over) => {
+    expect(entries([bank(), wallet(over)])).toHaveLength(2);
+  });
+
+  test("duas compras iguais com os dois avisos continuam duas", () => {
+    const events = [bank(), wallet(), bank({ at: "2027-03-10T10:02" }), wallet({ at: "2027-03-10T10:02" })];
+    expect(entries(events)).toHaveLength(2);
+  });
+
+  test("junta o máximo de pares quando os horários se cruzam", () => {
+    const events = [
+      bank({ at: "2027-03-10T10:04" }),
+      bank({ at: "2027-03-10T10:09" }),
+      wallet({ at: "2027-03-10T10:00" }),
+      wallet({ at: "2027-03-10T10:05" }),
+    ];
+    expect(entries(events)).toHaveLength(2);
+  });
+
+  test("avisos afastados ficam separados e pedem conferência", () => {
+    const list = entries([wallet(), bank({ at: "2027-03-10T10:07" })]);
+    expect(list).toHaveLength(2);
+    for (const entry of list) expect(entry.reasons).toContain("pode ser a mesma compra avisada pelo Wallet");
+  });
+
+  test("não leva o final do cartão no nome", () => {
+    expect(parseEvent(wallet({ counterparty: "LOJA ••1234" }))?.counterparty).toBe("LOJA");
+    expect(parseEvent(wallet({ counterparty: "LOJA **** 1234" }))?.counterparty).toBe("LOJA");
+  });
+
+  test("registro ilegível não é juntado", () => {
+    expect(entries([bank(), { ...wallet(), unreadable: true }])).toHaveLength(2);
+  });
+});
+
+describe("evento do Wallet", () => {
+  test("é aceito sem parcelas e recusado com elas", () => {
+    expect(parseEvent(wallet())).not.toBeNull();
+    expect(parseEvent(wallet({ installments: 2 }))).toBeNull();
   });
 });

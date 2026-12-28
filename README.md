@@ -44,7 +44,7 @@ não marcados e resumos de grupo não são contados.
   app (uma vez por dia) vem desligada; sem ela, o app só conecta quando você procura ou baixa
   uma atualização. O GitHub vê seu endereço IP.
 - Sem servidor configurado, nada é enviado: dos avisos só sai o que você exportar. Com um, saem tipo,
-  banco, valor, nome, parcelas e data, nunca o texto completo (o nome é tirado dele). Cada envio leva
+  banco, valor, nome, parcelas e data, nunca o texto completo (o nome é tirado dele ou, no Google Wallet, do título). Cada envio leva
   também o token e a assinatura do aparelho e o horário, e o servidor vê seu endereço IP. Endereço `http://` é aceito, com aviso:
   a rede consegue ler o token e os dados.
 - Só guarda texto dos apps marcados na tela, e a lista começa vazia. Os avisos dos demais
@@ -254,9 +254,9 @@ Também está nos planos criar regras de leitura tocando nas palavras de um avis
 | Neon | Pix enviado (o aviso não diz quem recebeu) | ⬜ falta confirmar |
 | C6 | — | falta amostra |
 | PicPay | — | falta amostra |
-| Google Wallet | — | falta amostra |
+| Google Wallet | compra no cartão PAN | ⬜ falta confirmar |
 
-Compra no cartão do PAN e do Neon também depende de amostra. Se quiser ajudar, veja
+Falta amostra da compra no cartão no app do PAN e do Neon: hoje a do PAN só é lida pelo Wallet. Se quiser ajudar, veja
 [Exportar amostras](#exportar-amostras) e use só dados fictícios.
 
 ## Limitações conhecidas

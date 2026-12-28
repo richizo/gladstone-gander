@@ -20,3 +20,7 @@ export function card(over: Partial<BankEvent> = {}): BankEvent {
 export function pix(over: Partial<BankEvent> = {}): BankEvent {
   return card({ id: uid(next++), kind: "pix_sent", counterparty: "Fulano", ...over });
 }
+
+export function wallet(over: Partial<BankEvent> = {}): BankEvent {
+  return card({ id: uid(next++), kind: "wallet_purchase", bank: "Pan", counterparty: "MERCADO", ...over });
+}

@@ -41,6 +41,20 @@ function pixCandidates(purchase: StoredEvent, pool: StoredEvent[]) {
     );
 }
 
+/** O Wallet e o app do banco avisam a mesma compra, e qualquer um dos dois pode estar desligado. */
+function walletPairs(sorted: StoredEvent[]) {
+  const unused = sorted.filter((e) => e.kind === "wallet_purchase" && !e.unreadable);
+  const pairs = new Map<StoredEvent, StoredEvent>();
+  for (const purchase of sorted.filter((e) => e.kind === "card_purchase" && !e.unreadable)) {
+    // o mais antigo, não o mais próximo: assim o número de pares é o maior possível
+    const index = unused.findIndex(
+      (w) => w.bank === purchase.bank && w.amountCents === purchase.amountCents && Math.abs(minutes(w) - minutes(purchase)) <= 5,
+    );
+    if (index >= 0) pairs.set(purchase, unused.splice(index, 1)[0]!);
+  }
+  return pairs;
+}
+
 /** Calculado do zero a cada leitura, assim a ordem de chegada dos avisos não muda o resultado. */
 export function entries(events: StoredEvent[]): Entry[] {
   const sorted = [...events].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
@@ -52,11 +66,26 @@ export function entries(events: StoredEvent[]): Entry[] {
     unpaired.splice(unpaired.indexOf(pix), 1);
     paired.set(purchase, { pix, ambiguous: others.length > 0 });
   }
-  const used = new Set([...paired.values()].map((p) => p.pix));
+  const wallets = walletPairs(sorted);
+  const used = new Set([...[...paired.values()].map((p) => p.pix), ...wallets.values()]);
+  const joined = new Set([...wallets.keys(), ...wallets.values()]);
+  const otherSource = (event: StoredEvent) =>
+    event.kind !== "pix_sent" &&
+    !joined.has(event) &&
+    sorted.some(
+      (o) =>
+        o.kind !== "pix_sent" &&
+        o.kind !== event.kind &&
+        !joined.has(o) &&
+        o.bank === event.bank &&
+        o.amountCents === event.amountCents &&
+        Math.abs(minutes(o) - minutes(event)) <= 30,
+    );
   const kept = sorted.filter((e) => !used.has(e));
 
   return kept.flatMap((event: StoredEvent) => {
     const match = paired.get(event);
+    const wallet = wallets.get(event);
     const fromBalance = event.kind === "pix_sent";
     // compara também com o que já foi juntado, para o aviso repetido de um Pix não virar gasto calado
     let repeated = false;
@@ -78,7 +107,10 @@ export function entries(events: StoredEvent[]): Entry[] {
       ...(fromBalance && sorted.some((o) => isPixCharge(o) && o.bank === event.bank && Math.abs(minutes(o) - minutes(event)) <= 30)
         ? ["pode ser o Pix de uma cobrança no cartão"]
         : []),
+      ...(otherSource(event) ? ["pode ser a mesma compra avisada pelo Wallet"] : []),
       ...(match?.ambiguous ? ["mais de um Pix possível"] : []),
+      ...(wallet ? ["juntou Wallet e app do banco"] : []),
+      ...(event.kind === "wallet_purchase" ? ["só o aviso do Wallet: conferir parcelas"] : []),
     ];
 
     const year = Number(event.at.slice(0, 4));
@@ -96,7 +128,7 @@ export function entries(events: StoredEvent[]): Entry[] {
       return {
         month: months[target % 12]!,
         year: entryYear,
-        description: event.counterparty || `${fromBalance ? "Pix" : "Compra"} ${event.bank}`,
+        description: event.counterparty || wallet?.counterparty || `${fromBalance ? "Pix" : "Compra"} ${event.bank}`,
         category: "Outros",
         card: fromBalance ? "Saldo" : event.bank === "PicPay" ? "Picpay" : event.bank,
         amountCents: share + (i === 0 ? event.amountCents - share * installments : 0),
@@ -104,7 +136,7 @@ export function entries(events: StoredEvent[]): Entry[] {
         review: true,
         reasons: entryYear === SHEET_YEAR ? reasons : [...reasons, `fora de ${SHEET_YEAR}: não lançar`],
         launch,
-        eventIds: match ? [event.id, match.pix.id] : [event.id],
+        eventIds: [event.id, ...(match ? [match.pix.id] : []), ...(wallet ? [wallet.id] : [])],
       };
     });
   });

@@ -9,7 +9,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-enum class Kind { CARD_PURCHASE, PIX_SENT }
+enum class Kind { CARD_PURCHASE, WALLET_PURCHASE, PIX_SENT }
 
 /** Campos que um dia vão ao servidor; o texto do aviso e o CPF ficam no aparelho. */
 data class BankEvent(
@@ -49,6 +49,13 @@ private val neonPix = Regex(
     """^\s*Você${SPACE}enviou${SPACE}um${SPACE}Pix${SPACE}no${SPACE}valor${SPACE}de$SPACE$AMOUNT\.?\s*$""",
 )
 
+private const val WALLET = "com.google.android.apps.walletnfcrel"
+
+// só o Pan: ler no Wallet o cartão de um banco sem leitor de compra testado arriscaria lançar em dobro
+private val panWallet = Regex(
+    """^\s*$AMOUNT${SPACE}com${SPACE}Cartão${SPACE}Pan$SPACE(?:\p{L}+$SPACE){0,3}••(?:$SPACE)?[0-9]{4}\s*$""",
+)
+
 // razão social de MEI costuma trazer o CPF ou o CNPJ dentro do nome
 private val taxId = Regex("""[0-9*•Xx][0-9*•Xx./-]{9,}""")
 
@@ -61,7 +68,7 @@ private val readers: Map<String, (String, Long) -> BankEvent?> = mapOf(
 // o leitor depende de onde o texto termina; o curto esconderia a continuação do longo
 private val wholeTextOnly = setOf("br.com.neon")
 
-fun hasReader(packageName: String) = packageName in readers
+fun hasReader(packageName: String) = packageName == WALLET || packageName in readers
 
 fun BankEvent.summary(): String {
     val label = if (kind == Kind.PIX_SENT) "Pix enviado" else "Compra"
@@ -71,6 +78,7 @@ fun BankEvent.summary(): String {
 }
 
 fun read(notice: Notice): BankEvent? {
+    if (notice.packageName == WALLET) return readWallet(notice)
     val reader = readers[notice.packageName] ?: return null
     val contents = if (notice.packageName in wholeTextOnly) {
         sequenceOf(notice.bigText.ifEmpty { notice.text })
@@ -119,6 +127,22 @@ private fun readPanPix(content: String, postedAt: Long): BankEvent? {
 private fun readNeonPix(content: String, postedAt: Long): BankEvent? {
     val (amount) = neonPix.find(content)?.destructured ?: return null
     return pixSent("Neon", amount, "", postedAt)
+}
+
+private val cardTail = Regex("""[*•]{2,}[\s\u00a0]*[0-9]{4}""")
+
+// o nome da loja vem no título, não no texto; sem nome a compra vai assim mesmo, para não se perder
+private fun readWallet(notice: Notice): BankEvent? {
+    val (amount) = panWallet.find(notice.bigText.ifEmpty { notice.text })?.destructured ?: return null
+    val store = notice.title.replace(cardTail, "").trim().takeIf { it.length <= 80 && '\n' !in it }.orEmpty()
+    return BankEvent(
+        kind = Kind.WALLET_PURCHASE,
+        bank = "Pan",
+        amountCents = cents(amount) ?: return null,
+        counterparty = withoutTaxId(store).orEmpty(),
+        installments = 1,
+        at = dateTime(notice.postedAt).withSecond(0).withNano(0),
+    )
 }
 
 private fun pixSent(bank: String, amount: String, counterparty: String, postedAt: Long): BankEvent? {

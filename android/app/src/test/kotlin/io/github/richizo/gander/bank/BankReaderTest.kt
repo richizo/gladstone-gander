@@ -185,6 +185,38 @@ class BankReaderTest {
         assertEquals(7500L, read(notice.copy(bigText = sent))?.amountCents)
     }
 
+    private fun wallet(text: String, title: String = "MERCADO EXEMPLO") = read(
+        Notice(
+            packageName = "com.google.android.apps.walletnfcrel",
+            title = title,
+            text = text,
+            postedAt = millis(2027, 3, 10, 10, 21),
+        ),
+    )
+
+    @Test
+    fun readsPanCardPurchaseFromWallet() {
+        assertEquals(
+            BankEvent(Kind.WALLET_PURCHASE, "Pan", 5000, "MERCADO EXEMPLO", 1, LocalDateTime.of(2027, 3, 10, 10, 21)),
+            wallet("R$\u00a050,00 com Cartão Pan Mastercard ••0000"),
+        )
+    }
+
+    @Test
+    fun ignoresOtherCardsAndFormatsFromWallet() {
+        assertNull(wallet("R$ 1,00 com Cartão Itau Mastercard ••0000"))
+        assertNull(wallet("R$ 1,00 com Cartão Panamericano ••0000"))
+        assertNull(wallet("R$ 1,00 com Cartão Pan Mastercard ••0000 recusado"))
+        assertNull(wallet("Pagamento de R$ 1,00 com Cartão Pan Mastercard ••0000"))
+    }
+
+    @Test
+    fun keepsWalletPurchaseWithoutTheStoreNameOrTheCardDigits() {
+        val text = "R$ 1,00 com Cartão Pan Crédito ••0000"
+        assertEquals("", wallet(text, title = "")?.counterparty)
+        assertEquals("LOJA", wallet(text, title = "LOJA ••1234")?.counterparty)
+    }
+
     @Test
     fun readsOnlyTheBankApp() {
         assertNull(read(Notice(packageName = "com.outro", text = purchase("1,00", "LOJA"))))
